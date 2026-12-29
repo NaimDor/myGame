@@ -39,11 +39,12 @@ for i,sd in enumerate('LR'):
     ex=S_(h_-ear_,0,.03)*(P[:,0]*(1 if i else -1)>0)*e(hd_); W[:,B['ear'+sd]]+=ex*6; W[:,B['head']]*=1-.98*ex
     side=S_(P[:,0]*(1 if i else -1),-.05,.02)
     for n,p,s0 in (('leg',list(J['legs'][i]),.062),('arm',list(J['arms'][i][:3])+[J['arms'][i][2]+J['arms'][i][3]*.09],.050)):
-        e_,x=limb(P,p); g_=e(np.maximum(e_-(s0-.05),0))*side*(.10+.90*S_(x,.05,.55))*1.6; k1,k2=S_(x,.78,1.22),S_(x,1.82,2.18)
+        e_,x=limb(P,p); g_=e(np.maximum(e_-(s0-.05),0)*(2.6 if n=='arm' else 1.3))*side   # arms let go of the body quickly, so raising one doesn't pull the belly along
+        g_=g_*(.10+.90*S_(x,.05,.55))*1.6; k1,k2=S_(x,.78,1.22),S_(x,1.82,2.18)
         W[:,B[n+sd+'0']]+=g_*(1-k1); W[:,B[n+sd+'1']]+=g_*k1*(1-k2); W[:,B[n+sd+'2']]+=g_*k2
 C=spline(J['tail'],240); e_,t=chain(P,C,tail_r(d),True); g_=e(np.maximum(e_,0))*S_(t,.0,.14)*3*(e_<.05); x=np.clip(t*5-.5,0,4)
 for k in range(5): W[:,B[f'tail{k}']]+=g_*np.clip(1-np.abs(x-k),0,1)
-; adj=[set() for _ in P]
+adj=[set() for _ in P]
 for a0,b0,c0 in T: adj[a0]|={b0,c0}; adj[b0]|={a0,c0}; adj[c0]|={a0,b0}
 W/=W.sum(1,keepdims=True)+1e-9
 for _ in range(4): W=.5*W+.5*np.stack([W[list(n)].mean(0) for n in adj])      # iron out hard changes

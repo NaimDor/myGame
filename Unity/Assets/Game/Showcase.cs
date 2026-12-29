@@ -22,10 +22,11 @@ namespace RaccoonRush.Game
         public void Dress(int who, IEnumerable<Item> outfit) { _raccoon?.Dispose(); _raccoon = new RaccoonView(_root, who, outfit, (uint)who + 7, 1); _raccoon.Rig.Hop(); }
         public void Show(bool on) { if (_root.gameObject.activeSelf != on) _root.gameObject.SetActive(on); }
 
-        public void Draw(Camera cam, Light light, float dt)
+        public void Draw(Camera cam, Light light, float dt, bool party)
         {
             light.intensity = 1.0f; light.color = new Color(1f, 0.95f, 0.88f); RenderSettings.ambientLight = new Color(0.36f, 0.40f, 0.58f);
             // Now and then it shows off.
+            if (party) { _party = 1; _next = 4; }
             if ((_next -= dt) <= 0) { if (Random.value < 0.5f) { _party = 1.83f; _next = 9; } else { _raccoon.Rig.Hop(); _next = 6; } }
             _party -= dt; _raccoon.Pose(new RaccoonState { Winner = _party > 0, Upright = true }, new Vector3(0, 0.04f, 0), Quaternion.Euler(0, 172, 0) * Vector3.forward, dt);
             float wide = cam.aspect; cam.transform.position = Stage + new Vector3(0.80f * wide, 1.35f, -4.1f); cam.transform.rotation = Quaternion.Euler(6, 0, 0);

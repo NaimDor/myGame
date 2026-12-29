@@ -158,24 +158,23 @@ namespace RaccoonRush.Game
             }
 
             _camPos = Vector3.Lerp(_camPos, CameraGoal(), 1 - Mathf.Exp(-7 * dt)); _shake = Mathf.Max(0, _shake - dt);
-            _cam.transform.position = _camPos + Random.insideUnitSphere * (_shake * 0.35f); _cam.transform.rotation = Quaternion.Euler(_m.Over ? 38 : 58, 0, 0);
+            _cam.transform.position = _camPos + Random.insideUnitSphere * (_shake * 0.35f); _cam.transform.rotation = Quaternion.Euler(58, 0, 0);
             Color mood = _m.Human.Awake ? new Color(1f, 0.62f, 0.52f) : new Color(0.80f, 0.86f, 1f);
             _light.color = Color.Lerp(_light.color, mood, 4 * dt);
         }
 
         GameObject Thing(object key) { _seen.Add(key); return _things.TryGetValue(key, out var g) ? g : null; }
-        // The winner gets the last shot.
-        Vector3 CameraGoal() => _m.Over ? _players[_m.Ranking()[0]].To + new Vector3(1.35f, 4.2f, -4.3f) : _players[_me].To + new Vector3(0, 11.2f, -6.8f);
+        Vector3 CameraGoal() => _players[_me].To + new Vector3(0, 11.2f, -6.8f);
 
         void DrawRaccoon(Raccoon p, Actor a, float blend, float dt)
         {
-            Vector3 at = Vector3.Lerp(a.From, a.To, blend); var h = _m.Human; int[] rank = _m.Over ? _m.Ranking() : null;
+            Vector3 at = Vector3.Lerp(a.From, a.To, blend); var h = _m.Human;
             var s = new RaccoonState
             {
-                Speed = _m.Over ? 0 : Vector3.Distance(a.From, a.To) * Rules.TickRate, Load = _m.Over ? 0 : p.Carried.Count, StunLeft = _m.Over ? 0 : p.Stun, Dashing = p.DashLeft > 0, Stuck = p.Stuck > 0, Splatted = p.Splat > 0,
-                Scared = h.Awake && h.Trip <= 0 && (h.Target == p.Id || Vec2.Distance(h.Pos, p.Pos) < 4), Winner = rank != null && rank[0] == p.Id, Loser = rank != null && rank[0] != p.Id
+                Speed = Vector3.Distance(a.From, a.To) * Rules.TickRate, Load = p.Carried.Count, StunLeft = p.Stun, Dashing = p.DashLeft > 0, Stuck = p.Stuck > 0, Splatted = p.Splat > 0,
+                Scared = h.Awake && h.Trip <= 0 && (h.Target == p.Id || Vec2.Distance(h.Pos, p.Pos) < 4)
             };
-            a.Raccoon.Pose(s, at, _m.Over ? Vector3.back : World(p.Facing), dt); a.Ring.localPosition = at + Vector3.up * 0.02f;
+            a.Raccoon.Pose(s, at, World(p.Facing), dt); a.Ring.localPosition = at + Vector3.up * 0.02f;
             a.Raccoon.Show(!(p.Protected > 0 && p.Stun <= 0 && Mathf.Repeat(Time.time, 0.2f) < 0.08f));
             if (a.StackCount == p.Carried.Count) return;
             // The loot tower shows everyone who is worth robbing.
