@@ -205,6 +205,11 @@ def camera(loc,aim,lens,w,h):
     c=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',c); S.collection.objects.link(co); S.camera=co; c.lens=lens; co.location=loc; co.rotation_euler=(Vector(aim)-co.location).to_track_quat('-Z','Y').to_euler()
     S.render.engine='CYCLES'; S.cycles.samples=SPP; S.cycles.use_denoising=True; S.cycles.denoiser='OPENIMAGEDENOISE'; S.cycles.max_bounces=5; S.render.resolution_x,S.render.resolution_y,S.render.resolution_percentage=w,h,PCT
     S.view_settings.view_transform='AgX'; S.view_settings.look='AgX - Medium High Contrast'; S.view_settings.exposure=.45; W=bpy.data.worlds.new('w'); S.world=W; W.use_nodes=True; bg=W.node_tree.nodes['Background']; bg.inputs[0].default_value=(.10,.15,.40,1); bg.inputs[1].default_value=.6
+def use_gpu():     # GPU=1 renders on an NVIDIA card
+    pr=bpy.context.preferences.addons['cycles'].preferences; pr.compute_device_type='OPTIX'; pr.get_devices(); on=[]
+    for d_ in pr.devices: d_.use=d_.type=='OPTIX'; on+=[d_.name] if d_.use else []
+    if not on: raise SystemExit('No OptiX graphics card found')
+    S.cycles.device='GPU'; print('GPU:',*on)
 if os.environ.get('THREADS'): S.render.threads_mode='FIXED'; S.render.threads=int(os.environ['THREADS'])
 if __name__=='__main__' and NAME not in('gallop','clip','hero'):
     vox=float(a[5]) if len(a)>5 else .009
@@ -223,5 +228,7 @@ if NAME=='gallop':     # all the designs running in place over a moving floor; t
         for k,n in enumerate(cast): make(n,(tau*f/N+k*2.3)%tau,vox,((k%3-1)*2.0+(.55 if k//3 else -.25),(1.75 if k//3 else -.15),0),-1.02)
         S.render.filepath=os.path.join(OUT,f'g{f:03d}.png'); bpy.ops.render.render(write_still=True)
     print('DONE gallop')
+if os.environ.get('GPU'):
+    bpy.ops.preferences.addon_enable(module='cycles') if 'cycles' not in bpy.context.preferences.addons else None; use_gpu()
 if NAME=='hero': exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'hero.py')).read(),'hero','exec'))
 if NAME=='clip': exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'clips.py')).read(),'clips','exec'))
