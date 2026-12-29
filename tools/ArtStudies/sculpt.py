@@ -59,7 +59,7 @@ def head_parts(d,P):
     h=smin(h,ell(M,(sw*.42,-hd-sn*.28,-.108),(sw*.66,sn*.42,sw*.56)),.035); h=smin(h,ell(P,(0,-hd-sn*.18,-.150),(sw*.55,sn*.34,.034)),.03)
     ex,ez=d['ex'],d['ez']; h=smax(h,-ell(M,(ex*1.03,-hd*1.10,ez),(d['eye']*1.20,.105,d['eye']*1.22)),.05)      # eye sockets
     for x,y,o1,o2,r in HAIR[d['hair']]:
-        b=V3(x,y,hh*.93); L_=[b,b+V3(*o1),b+V3(*o2)]; h=smin(h,chain(P,spline(L_,8),lambda g,r=r:r*np.clip(1-g,0,1)**.62+.006),.017)
+        b=V3(x,y,hh*.93); L_=[b,b+V3(*o1),b+V3(*o2)]; h=smin(h,chain(P,spline(L_,26),lambda g,r=r:r*np.clip(1-g,0,1)**.62+.006),.017)
     er,el=d['ear']; ax=nv((math.sin(d['eart']),.02,math.cos(d['eart']))); b=V3(d['earx'],.035,hh*.80); q=M-b; up=q@ax; sd=nv(np.cross(ax,(0,1,0))); fr=np.cross(sd,ax); u=q@sd; w=q@fr
     t=np.clip(up/el,-.25,.975); tp=np.maximum(t,0); wd=er*np.sqrt(1-tp**d['earp'])*(1+.10*np.sin(tp*3.1)); dp=.046*np.sqrt(1-tp**4); r=np.sqrt((u/wd)**2+(w/dp)**2+np.where(t<=-.25,((up+.25*el)/.05)**2,0)+(np.maximum(up-el*.975,0)/.0065)**2); ear=(r-1)*np.minimum(wd,dp)*.8
     cup=ell(np.stack([u,w*(1 if fr[1]<0 else -1),up],-1),(0,.050,el*.44),(er*.66,.050,el*.42))
@@ -75,7 +75,7 @@ def head_col(d,P,C):
     c=c*(1-front)+lo(c,L,seg(.09,np.hypot(rx/(mx*1.30),(rz-.020)/(mzz*1.52))))*front
     c=lo(c,L,seg(.12,np.hypot((x-hw*.80)/.19,(z+.135)/.085)))                       # pale cheek tips
     muz=np.sqrt((x/(d['sw']*1.38))**2+((z+.125)/.082)**2+(np.maximum(0,y+hd*.45)/.10)**2)
-    c=lo(c,K,seg(.05,1+smax(np.hypot(rx/mx,rz/mzz)-1,1-muz,.45)))
+    c=c*(1-front)+lo(c,K,seg(.05,1+smax(np.hypot(rx/mx,rz/mzz)-1,1-muz,.45)))*front      # the mask stays on the face
     c=np.where((z>-.06)[:,None]&(y<0)[:,None],lo(c,K,seg(.25,x/.026+np.maximum(0,z-.05)*7)),c)      # stripe up the nose
     c=lo(c,L,seg(.10,muz))
     m=np.clip((h-e)/.012,0,1)[:,None]; c=c*(1-m)+K*m; m=np.clip(1-cup/.009,0,1)[:,None]*np.clip((h-e+.02)/.01,0,1)[:,None]; return c*(1-m)+np.array(hx('e8a3ad')[:3])*m
@@ -149,14 +149,14 @@ def skin(d,J,vox,parent):
         p=[limb[0],limb[1],limb[2],limb[3] if st==.10 else limb[2]+limb[3]*.12]; e_,t=chain(vs,p,lambda t:.05*np.ones_like(t) if hasattr(t,'shape') else .05,True); m=np.clip((t-(.44 if st==.22 else .50))/.12,0,1); m=m*m*(3-2*m)*np.clip((tor-e_)/.018+.6,0,1)*np.clip((.075-e_)/.02,0,1); c=c*(1-m[:,None])+K*m[:,None]
     C=spline(J['tail'],36); e_,t=chain(vs,C,tail_r(d),True); w=.5+.5*np.sin((t*5.0+.02)*tau); m=np.clip((w-.5)/(.10+.12*(SHARP<1))+.5,0,1)*np.clip((.02-e_)/.012,0,1)*np.clip((t-.10)/.03,0,1); m=np.where((t>.90)&(e_<.02),1,m); c=c*(1-m[:,None])+K*m[:,None]
     hc=head_col(d,loc(vs),(F,K,L)); m=np.clip((body-hd_)/.03+.5,0,1)[:,None]; c=c*(1-m)+hc*m
-    if HQ: hair=hair_length(d,J,vs,loc(vs),body,hd_,C)
+    if FUR: hair=hair_length(d,J,vs,loc(vs),body,hd_,C)
     me=bpy.data.meshes.new('skin'); me.from_pydata(vs.tolist(),[],fs.tolist()); me.update(); me.polygons.foreach_set('use_smooth',np.ones(len(fs),bool)); me.normals_split_custom_set_from_vertices(gr.tolist())
     ca=me.color_attributes.new('Col','FLOAT_COLOR','POINT'); ca.data.foreach_set('color',np.concatenate([c,np.ones((len(c),1))],1).astype(np.float32).ravel())
-    m=mat('fur',.62,vc=True,key='skin'); b=m.node_tree.nodes['Principled BSDF']; b.inputs['Coat Weight'].default_value=.06; b.inputs['Sheen Weight'].default_value=.35; b.inputs['Sheen Roughness'].default_value=.45; b.inputs['Subsurface Weight'].default_value=.10
+    m=mat('fur',.58,vc=True,key='skin'); b=m.node_tree.nodes['Principled BSDF']; b.inputs['Coat Weight'].default_value=0; b.inputs['Sheen Weight'].default_value=.10; b.inputs['Sheen Roughness'].default_value=.45; b.inputs['Subsurface Weight'].default_value=.10
     o=bpy.data.objects.new('skin',me); S.collection.objects.link(o); o.data.materials.append(m); o.parent=parent
-    if HQ: fur(vs,fs,gr,c,hair,flow(d,J,vs,loc(vs),Rm,body,hd_,C),parent)
+    if FUR: fur(vs,fs,gr,c,hair,flow(d,J,vs,loc(vs),Rm,body,hd_,C),parent)
     return o
-HQ=False
+HQ=FUR=False
 def face(d,J,parent):
     H=bpy.data.objects.new('H',None); S.collection.objects.link(H); H.parent=parent; H.location=J['head']; H.rotation_euler=J['hrot']; H.scale=(d['hs'],)*3
     hd=d['head'][1]; dk=d['dark']
@@ -205,6 +205,12 @@ def camera(loc,aim,lens,w,h):
     c=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',c); S.collection.objects.link(co); S.camera=co; c.lens=lens; co.location=loc; co.rotation_euler=(Vector(aim)-co.location).to_track_quat('-Z','Y').to_euler()
     S.render.engine='CYCLES'; S.cycles.samples=SPP; S.cycles.use_denoising=True; S.cycles.denoiser='OPENIMAGEDENOISE'; S.cycles.max_bounces=5; S.render.resolution_x,S.render.resolution_y,S.render.resolution_percentage=w,h,PCT
     S.view_settings.view_transform='AgX'; S.view_settings.look='AgX - Medium High Contrast'; S.view_settings.exposure=.45; W=bpy.data.worlds.new('w'); S.world=W; W.use_nodes=True; bg=W.node_tree.nodes['Background']; bg.inputs[0].default_value=(.10,.15,.40,1); bg.inputs[1].default_value=.6
+def texture(m,scale,strength,colour=0,wave=False):      # surface detail for cloth and wood
+    nt=m.node_tree; b=nt.nodes['Principled BSDF']; tc=nt.nodes.new('ShaderNodeTexCoord'); mp=nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=scale; nt.links.new(tc.outputs['Object'],mp.inputs[0])
+    if wave: t=nt.nodes.new('ShaderNodeTexVoronoi'); out=t.outputs['Distance']
+    else: t=nt.nodes.new('ShaderNodeTexNoise'); t.inputs['Detail'].default_value=9; t.inputs['Roughness'].default_value=.62; t.inputs['Distortion'].default_value=.7; out=t.outputs[0]
+    nt.links.new(mp.outputs[0],t.inputs['Vector']); bu=nt.nodes.new('ShaderNodeBump'); bu.inputs['Strength'].default_value=strength; bu.inputs['Distance'].default_value=.006; nt.links.new(out,bu.inputs['Height']); nt.links.new(bu.outputs[0],b.inputs['Normal'])
+    if colour: base=tuple(b.inputs['Base Color'].default_value); rp=nt.nodes.new('ShaderNodeValToRGB'); rp.color_ramp.elements[0].position=.36; rp.color_ramp.elements[1].position=.66; rp.color_ramp.elements[0].color=tuple(x*(1-colour) for x in base[:3])+(1,); rp.color_ramp.elements[1].color=tuple(min(1,x*(1+colour*.5)) for x in base[:3])+(1,); nt.links.new(out,rp.inputs[0]); nt.links.new(rp.outputs[0],b.inputs['Base Color'])
 def use_gpu():     # GPU=1 renders on an NVIDIA card
     pr=bpy.context.preferences.addons['cycles'].preferences; pr.compute_device_type='OPTIX'; pr.get_devices(); on=[]
     for d_ in pr.devices: d_.use=d_.type=='OPTIX'; on+=[d_.name] if d_.use else []

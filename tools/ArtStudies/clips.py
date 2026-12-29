@@ -1,4 +1,5 @@
 # Animation studies: every move as a function from time to a pose. Run through sculpt.py.
+SHARP=.42; HQ=True; GPU=bool(os.environ.get('GPU'))
 E_=lambda t:(lambda t:t*t*(3-2*t))(max(0,min(1,t)))
 def key(t,ks):          # smooth value through (time, value) keys
     if t<=ks[0][0]: return np.asarray(ks[0][1],float)
@@ -55,16 +56,16 @@ def c_run(d,t):
     ph=(t*tau+1)%tau; J=pose_run(d,ph); J['clip']=True; J['hrot']=(-.05-.13*math.sin(ph+1.3)*.35,0,.16); return J,dict(eart=d['eart']+.22+.16*math.sin(ph+2.2),earx=d['earx']+.01),None,1.24
 def c_pickup(d,t):
     A=quad(d,z=-.05*key(t,[(0,0),(.10,1),(.22,1.6),(.3,0),(1,0)]),ho=(0,-.04*E_(t/.15),-.10*key(t,[(0,0),(.12,1),(.22,1.2),(.3,.5),(1,0)])),hr=(.16*E_(t/.12),0,0),tail=lambda k:(.03*k*math.sin(t*26-.5*k),0,.02*k))
-    u=max(0,t-.55); wob=math.exp(-u*7)*math.sin(u*30); hop=max(0,math.sin((t-.66)/.17*math.pi)) if .66<t<.83 else 0
-    B_=biped(d,z=.05*hop-.03*wob,crouch=.02,lean=-.10+.10*wob,hands=HOLD,hr=(.10+.14*key(t,[(0,0),(.6,0),(.72,1),(.9,1),(1,0)]),.12*math.sin(t*20)*hop,0),sway=.25*math.sin(t*16),lift=.1*hop)
-    w=key(t,[(0,0),(.22,0),(.52,1),(1,1)]); J=blend(A,B_,float(w)); wd=dict(lid=d['lid']+1.2*max(blink(t,.27),blink(t,.76,.09)),eart=d['eart']-.10*hop)
+    u=max(0,t-.44); wob=math.exp(-u*6)*math.sin(u*24); hop=max(0,math.sin((t-.58)/.18*math.pi)) if .58<t<.76 else 0
+    B_=biped(d,z=.11*hop-.04*wob,crouch=.02,lean=-.10+.10*wob,hands=HOLD,hr=(.10+.14*key(t,[(0,0),(.52,0),(.66,1),(.86,1),(1,0)]),.12*math.sin(t*20)*hop,0),sway=.25*math.sin(t*16),lift=.1*hop)
+    w=key(t,[(0,0),(.22,0),(.52,1),(1,1)]); J=blend(A,B_,float(w)); wd=dict(lid=d['lid']+1.2*max(blink(t,.27),blink(t,.68,.09)),eart=d['eart']-.10*hop)
     def props(R):
         p0=V3(0,-.92,.0); p1=J['chest']+rotm(J['te'])@V3(0,-.325,-.125); k=key(t,[(0,0),(.24,0),(.52,1),(1,1)]); p=p0*(1-k)+p1*k; p[2]+=.10*math.sin(math.pi*float(k)); g=bpy.data.objects.new('k',None); S.collection.objects.link(g); g.parent=R; g.location=p; g.rotation_euler=(.12*wob-.10*k,.10*math.sin(t*20)*hop,0); cake((0,0,0),g,.52)
         h=J['arms']
     if .16<t<.60:    # paws reach for the cake on the way up
         k=key(t,[(0,0),(.24,0),(.52,1),(1,1)]); p=V3(0,-.92,.05)*(1-k)+(J['chest']+rotm(J['te'])@V3(0,-.325,-.085))*k; g=E_((t-.16)/.10); 
         for i,sg in enumerate((-1,1)): sh,el,wr,hd=J['arms'][i]; e2,w2=ik(sh,p+V3(.16*sg,.06,0),.2*d['arm'],.19*d['arm'],(.4*sg,.7,-.6)); q=g*(1-E_((t-.50)/.10)); w2=wr*(1-q)+w2*q; e2=el*(1-q)+e2*q; J['arms'][i]=(sh,e2,w2,nv(hd*(1-q)+nv(w2-e2)*q))
-    return J,wd,props,0
+    wd['sq']=-.10*hop+.10*blink(t,.785,.035)+.05*abs(wob)*(t>.44); return J,wd,props,0
 def c_carry(d,t):
     a=t*tau; A=.155; l=step(t,A,.075); r=step(t+.5,A,.075); J=biped(d,x=.032*math.cos(a+.3),z=.020*abs(math.sin(a+.2))-.012,crouch=.045,lean=-.15+.03*math.sin(a*2),side=-.15*math.cos(a+.3),twist=.10*math.sin(a),feet=((.0,l[0],l[1],-3.5*l[1]),(0,r[0],r[1],-3.5*r[1])),hands=HOLD,hr=(.10+.04*math.sin(a*2+1),.13*math.cos(a-.4),.06*math.sin(a)),sway=-.30*math.cos(a-.5),lift=.05*math.sin(a*2),sw=.03*math.cos(a-.8),sb=.03)
     return J,dict(lid=d['lid']+1.2*blink(t,.8,.05),eart=d['eart']+.08*math.sin(a*2)),lambda R:cake_at(J,R,.012*math.sin(a*2+.8)),.62
@@ -83,40 +84,45 @@ def c_slip(d,t):
     lg=.47*d['leg']; fr=t*46; T0=9; T1=21
     if fr<T0:
         a=fr/18*tau; l=step(fr/18+.10,.155,.07); r=step(fr/18+.60,.155,.07); J=biped(d,z=.02*abs(math.sin(a)),crouch=.02,side=.06*math.cos(a),feet=((0,l[0],l[1],-3*l[1]),(0,r[0],r[1],-3*r[1])),hr=(-.10,.06*math.sin(a),.25),sway=.2*math.sin(a)); return J,dict(lid=d['lid']+.75),lambda R:banana((0,-.20-.62/18*(T0-fr),0),(0,0,.3),R),.62/18*fr/1
-    u=min(1,(fr-T0)/(T1-T0)); v=max(0,fr-T1); bo=math.exp(-v*.35)*abs(math.sin(v*.75))
-    z=float(key(u,[(0,0),(.35,.10),(.60,.05),(1,-(lg+.05-.165))])) + (.07*bo if v else 0); le=float(key(u,[(0,0),(.5,-.95),(.75,-.95),(1,-.42)]))+(.10*bo if v else 0); y=float(key(u,[(0,0),(1,.16)])); wob=.16*min(1,v/6); a=v*.42
+    u=min(1,(fr-T0)/(T1-T0)); v=max(0,fr-T1); bo=math.exp(-v*.16)*abs(math.sin(v*.52)); hit=max(blink(fr,T1,2.2),.45*blink(fr,T1+6.05,1.8))
+    z=float(key(u,[(0,0),(.35,.10),(.60,.05),(1,-(lg+.05-.165))])) + (.20*bo if v else 0); le=float(key(u,[(0,0),(.5,-.95),(.75,-.95),(1,-.42)]))+(-.22*bo if v else 0); y=float(key(u,[(0,0),(1,.16)])); wob=.20*min(1,v/6); a=v*.42
     L1=key(u,[(0,(0,-.1,0,0)),(.4,(-.06,-.62,.52,-.9)),(.7,(-.06,-.62,.46,-.9)),(1,(-.07,-.40,.02,-.95))]); R1=key(u,[(0,(0,-.16,.02,0)),(.45,(.08,-.58,.72,-1.0)),(.7,(.08,-.60,.56,-1.0)),(1,(.09,-.38,.02,-.95))])
+    if v: L1=L1+np.array([-.02,.02,.30,-.1])*bo; R1=R1+np.array([.03,.02,.36,-.1])*bo
     hl=key(u,[(0,(-.24,-.1,-.2)),(.35,(-.36,-.05,.24)),(.7,(-.36,.05,.22)),(1,(-.27,.16,-.24))]); hr_=key(u,[(0,(.24,-.1,-.2)),(.4,(.36,-.08,.26)),(.7,(.36,.05,.24)),(1,(.27,.16,-.24))])
     J=biped(d,y=y,z=z,lean=le,side=.05*math.sin(a)*min(1,v/6),feet=(L1,R1),hands=(hl,hr_),hk=.45,hr=(.10+wob*math.cos(a) if v else -.15*u,wob*math.sin(a),0),sway=.3*math.sin(u*3)*(1-u),lift=.6*math.sin(u*math.pi),sw=.02*math.sin(a),sb=-.12*(1-u) if v==0 else 0)
     def props(R):
         if fr<T0+14: w=(fr-T0)/24; banana((.10*w,-.20-1.5*w,max(0,3.4*w-6.2*w*w)),(w*16,w*6,0),R)
-        if v>1:
-            g=min(1,(v-1)/4); hp=J['head']+rotm(J['hrot'])@V3(0,0,.44*d['hs'])
+        if 0<v<13:
+            dm=mat('e8d8c4',1.0,key='dust'); dm.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value=.30*(1-v/13)
+            for i in range(26): q=i*2.399; w=1-(1-v/13)**2; g_=.7+.6*((i*37%11)/10); z_=.030*(1+1.3*w)*g_; ball((math.cos(q)*(.17+.46*w*g_),y+.05+math.sin(q)*(.15+.40*w*g_),z_*.7+.05*w*(i%3)),(z_*1.5,z_*1.5,z_),dm,R)
+        if v>4:
+            g=min(1,(v-4)/5); hp=J['head']+rotm(J['hrot'])@V3(0,0,.44*d['hs'])
             for i in range(4): q=v*.24+i*tau/4; star(tuple(hp+V3(.27*g*math.cos(q),.27*g*math.sin(q),.03+.03*math.sin(q*2))),.075*g,R)
-    return J,dict(lid=(-.0 if fr<T1 else .40+.10*math.sin(a)),mouth='open',eart=d['eart']+(.35 if v else -.1)),props,.62/18*T0
+    air=E_((fr-T0)/3)*(fr<T1); return J,dict(lid=(-.0 if fr<T1 else .40+.10*math.sin(a)),mouth='open',eye=d['eye']*(1+.14*air),eart=d['eart']+(.35 if v else -.1),sq=.34*hit-.10*air),props,.62/18*T0
 def c_dance(d,t):
     a=t*tau; b=abs(math.sin(a*2)); s=math.sin(a*2); jump=max(0,math.sin((t-.75)/.25*math.pi)) if t>.75 else 0; q=1 if t<.75 else 1-math.sin((t-.75)/.25*math.pi)
     H=[]
-    for sg in (-1,1): p=.5+.5*math.sin(a*2*1+(0 if sg<0 else math.pi)); up=V3(.33*sg,-.17,.10+.20*p); H.append(up*q+V3(.36*sg,-.10,.28)*(1-q))
-    J=biped(d,x=.055*s*q,z=.030*b+.20*jump,crouch=.055*q*(1-b)+.01,side=.17*s*q,twist=.28*math.sin(a*2+.6)*q,feet=((0,.0,.055*max(0,s)*q+.20*jump,-.5*max(0,s)*q-.5*jump),(0,.0,.055*max(0,-s)*q+.20*jump,-.5*max(0,-s)*q-.5*jump)),hands=H,hr=(-.03-.10*jump,-.18*s*q,.12*math.sin(a*2)*q),sway=-.55*s*q,lift=.15*b+.5*jump,sw=-.05*s)
-    return J,dict(lid=d['lid']+(1.0 if .28<t<.47 or jump>.35 else 0),mouth='open',eart=d['eart']-.12*b),None,0
-CLIPS=dict(idle=('pip',48,.15,c_idle),sneak=('slick',40,-1.10,c_sneak),run=('button',14,-1.10,c_run),pickup=('scrap',44,-.95,c_pickup),carry=('mochi',18,-.80,c_carry),throw=('luna',34,-1.05,c_throw),slip=('scrap',46,-1.05,c_slip),dance=('luna',40,.0,c_dance))
+    for sg in (-1,1): p=.5+.5*math.sin(a*2*1+(0 if sg<0 else math.pi)); up=V3(.34*sg,-.17,.02+.30*p); H.append(up*q+V3(.36*sg,-.10,.28)*(1-q))
+    J=biped(d,x=.095*s*q,z=.045*b+.32*jump,crouch=.085*q*(1-b)+.01,side=.27*s*q,twist=.40*math.sin(a*2+.6)*q,feet=((0,.0,.055*max(0,s)*q+.32*jump,-.5*max(0,s)*q-.5*jump),(0,.0,.055*max(0,-s)*q+.32*jump,-.5*max(0,-s)*q-.5*jump)),hands=H,hr=(-.03-.10*jump,-.30*s*q,.12*math.sin(a*2)*q),sway=-.75*s*q,lift=.15*b+.5*jump,sw=-.05*s)
+    return J,dict(lid=d['lid']+(1.0 if .28<t<.47 or jump>.35 else 0),mouth='open',eart=d['eart']-.12*b,sq=.09*q*(1-b)-.12*jump+.16*blink(t,.985,.03)+.10*blink(t,.735,.03),spin=-tau*E_((t-.77)/.21)),None,0
+CLIPS=dict(idle=('pip',48,.15,c_idle),sneak=('slick',40,-1.10,c_sneak),run=('button',14,-1.10,c_run),pickup=('scrap',44,-.95,c_pickup),carry=('mochi',18,-.80,c_carry),throw=('luna',34,-1.05,c_throw),slip=('scrap',46,-1.05,c_slip),dance=('luna',44,.0,c_dance))
 CN=a[5]; vox=float(a[6]) if len(a)>6 else .011; who,N,yaw,fn=CLIPS[CN]; only=[int(x) for x in a[7].split(',')] if len(a)>7 else range(N); os.makedirs(OUT,exist_ok=True)
 planks=[box((i*.62,1,-.06),(.60,12,.12),mat('floor',.35),bev=.018) for i in range(-10,11)]; xs=[p.location.x for p in planks]
 box((0,3.6,2.2),(24,.2,4.6),mat('wall',.85)); box((0,3.47,.14),(24,.12,.28),mat('trim',.5))
 area((-2.8,-3.6,4.0),(0,0,.6),2.0,330,(1,.80,.57)); area((3.6,-1.0,3.2),(0,0,.7),1.8,230,(.38,.55,1)); area((-.4,2.8,3.4),(0,0,.8),1.8,220,(.55,.70,1)); area((0,-5,1.2),(0,0,.7),3,30,(.8,.85,1))
-wide=CN in('throw','slip','pickup'); camera((-.22 if wide else -.05,-6.0,1.9),(-.22 if wide else -.05,0,{'run':.52,'sneak':.46,'slip':.66,'dance':.86}.get(CN,.72)),70 if wide else 71 if CN in('dance','sneak') else 80,1080,860); S.view_settings.exposure=.18; base=set(S.objects)
-S.cycles.max_bounces=3; S.cycles.diffuse_bounces=2; S.cycles.glossy_bounces=2; S.cycles.transmission_bounces=0; S.cycles.caustics_reflective=False; S.cycles.denoising_prefilter='FAST'; S.render.use_persistent_data=True
+wide=CN in('throw','slip','pickup'); camera((-.22 if wide else -.05,-6.0,1.9),(-.22 if wide else -.05,0,{'run':.52,'sneak':.46,'slip':.66,'dance':.98,'pickup':.84}.get(CN,.72)),{'pickup':62,'dance':58,'sneak':71}.get(CN,70 if wide else 80),1080,860); S.view_settings.exposure=.18; texture(mat('floor',.35),(22,1.1,8),.10,.16); texture(mat('wall',.85),(9,9,9),.12,.05); base=set(S.objects)
+S.cycles.max_bounces=5 if GPU else 3; S.cycles.diffuse_bounces=4 if GPU else 2; S.cycles.glossy_bounces=3 if GPU else 2; S.cycles.transmission_bounces=0; S.cycles.caustics_reflective=False; S.cycles.denoising_prefilter='ACCURATE' if GPU else 'FAST'; S.render.use_persistent_data=True
 def quick():
     for m in bpy.data.materials:     # no skin glow: it doubles the render time
         b=m.node_tree and m.node_tree.nodes.get('Principled BSDF')
         if b: b.inputs['Subsurface Weight'].default_value=0
 for f in only:
     for o in [o for o in S.objects if o not in base]: bpy.data.objects.remove(o,do_unlink=True)
-    d=dict(BASE); d.update(D[who]); J,look,props,go=fn(d,f/N); d.update(look); 
+    d=dict(BASE); d.update(D[who]); J,look,props,go=fn(d,f/N); sq=look.pop('sq',0); spin=look.pop('spin',0); d.update(look); 
     if CN!='slip': go*=f/N
     for p,x in zip(planks,xs): p.location.x=x+go%.62
-    R=bpy.data.objects.new('R',None); S.collection.objects.link(R); R.rotation_euler=(0,0,yaw); R.location=(-.02 if CN=='sneak' else .15,0,0) if CN in('run','sneak') else (0,0,0); skin(d,J,vox,R); face(d,J,R); scarf(d,J,(f/N*tau+1) if CN=='run' else 0,R)
+    R=bpy.data.objects.new('R',None); S.collection.objects.link(R); R.rotation_euler=(0,0,yaw+spin); R.scale=(1+sq*.55,1+sq*.55,1-sq); R.location=(-.02 if CN=='sneak' else .15,0,0) if CN in('run','sneak') else (0,0,0); skin(d,J,vox,R); face(d,J,R); scarf(d,J,(f/N*tau+1) if CN=='run' else 0,R)
     if props: props(R)
-    quick(); S.render.filepath=os.path.join(OUT,f'{CN}{f:03d}.png'); bpy.ops.render.render(write_still=True)
+    if not GPU: quick()
+    S.render.filepath=os.path.join(OUT,f'{CN}{f:03d}.png'); bpy.ops.render.render(write_still=True)
 print('DONE',CN)
