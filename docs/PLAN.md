@@ -30,6 +30,11 @@ Each one ends with a TestFlight build. Don't start the next until its question i
 - To add an item, add one entry to `Catalog.cs` and its solid parts to `Art.Solid`.
 - The wardrobe is saved on the phone for now. It moves to the server with accounts, before online play, because a phone's file can be edited.
 
+## Raccoons
+- Six playable characters. Shapes and colours come from `tools/ArtStudies/sculpt.py`; `model.py` turns one into a phone model (about 13,000 triangles, one 1024 px texture) in `Unity/Assets/Resources/Raccoons`.
+- All movement is code (`RaccoonRig.cs`): four legs with empty paws, two when carrying. It never affects the match.
+- To see a move without Unity: `tools/RigPreview`, then `tools/ArtStudies/rigview.py`. To see the real game, open the pictures of the Screenshots job on GitHub, which runs after every push that touches `Unity/`.
+
 ## Getting the premium look
 - **Style (chosen): Moonlit Toys.** Shiny collectible toys, chunky rounded shapes, big readable silhouettes, warm lamps against blue moonlight. Reference scene: `tools/ArtStudies/scene.py`.
 - **Rendering:** move to Unity's URP at milestone 2, with baked lighting, soft fake shadows and a small set of shared shaders.

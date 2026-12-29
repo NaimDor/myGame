@@ -1,6 +1,6 @@
 # Raccoon Rush (working title)
 
-Four raccoons break into a house at night. Grab the most loot, bank it at your trash can, and don't wake the human. Three-minute matches for iOS, then Android.
+Four raccoons break into a house at night. Grab the most loot, bank it at your trash can, and don't wake the human. Two-minute matches for iOS, then Android.
 
 - **Gadgets:** pillow, tomato, squeaky toy, stinky sock, banana peel, glue, pots on a string, fake loot
 - **Twists:** power cut, slippery floors, guard dog, or none

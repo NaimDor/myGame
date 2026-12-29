@@ -6,8 +6,8 @@ namespace RaccoonRush.Core
         public const int TickRate = 30;
         public const float Dt = 1f / TickRate;
 
-        public float MatchLength = 180f;
-        public float GoldenAt = 150f;
+        public float MatchLength = 120f;
+        public float GoldenAt = 95f;
 
         // Raccoon
         public float Radius = 0.35f;
@@ -24,7 +24,7 @@ namespace RaccoonRush.Core
         public float ThrowSpeed = 13f, ThrowRange = 8f, AimAssistDegrees = 20f, HitRange = 0.7f;
         public float TrapRange = 0.55f, TrapArmTime = 0.8f, NoTrapNearCan = 2.5f;
         public int MaxTraps = 2;
-        public float GadgetRespawn = 9f;
+        public float GadgetRespawn = 6f;
 
         public float SplatTime = 2f;
         public float CloudRadius = 1.8f, CloudTime = 5f, CloudSpeedFactor = 0.5f;
@@ -37,7 +37,7 @@ namespace RaccoonRush.Core
         public float DogSpeed = 4.8f, DogSight = 4.5f, DogChase = 3f, DogRest = 4f, DogSafeNearCan = 2.5f, BarkNoise = 8f;
 
         // Noise and the human
-        public float WakeAt = 100f;
+        public float WakeAt = 80f;
         public float QuietPerSecond = 2.2f;
         public float NoisePerWeightMetre = 0.055f;
         public float DashNoise = 0.7f, TackleNoise = 4f, SqueakNoise = 6f, PotsNoise = 22f;
@@ -47,7 +47,7 @@ namespace RaccoonRush.Core
 
         // Loot
         public int LootCount = 26;
-        public float LootRespawn = 6f;
+        public float LootRespawn = 5f;
         public int GoldenValue = 60, GoldenWeight = 5;
     }
 

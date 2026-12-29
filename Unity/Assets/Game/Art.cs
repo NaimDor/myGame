@@ -7,9 +7,9 @@ namespace RaccoonRush.Game
     /// <summary>Placeholder art built from primitives. Real models replace the methods here, nothing else.</summary>
     public static class Art
     {
-        public static readonly Color[] PlayerColors =
-        { new Color(0.20f, 0.65f, 1f), new Color(1f, 0.42f, 0.42f), new Color(0.45f, 0.85f, 0.40f), new Color(1f, 0.78f, 0.25f) };
-        static readonly Color Fur = new Color(0.50f, 0.50f, 0.56f), Dark = new Color(0.16f, 0.16f, 0.20f);
+        /// <summary>Each player's colour is their raccoon's scarf. Set when a match starts.</summary>
+        public static readonly Color[] PlayerColors = new Color[4];
+        static readonly Color Dark = new Color(0.16f, 0.16f, 0.20f);
         static Material _base;
 
         public static Material Paint(Color c)
@@ -28,30 +28,9 @@ namespace RaccoonRush.Game
             return g;
         }
 
-        public static GameObject Raccoon(Transform parent, Color scarf)
-        {
-            var root = new GameObject("Raccoon"); root.transform.SetParent(parent, false);
-            var t = new GameObject("Body").transform; t.SetParent(root.transform, false);
-            Part(PrimitiveType.Sphere, t, new Vector3(0, 0.38f, 0), new Vector3(0.62f, 0.62f, 0.72f), Fur);
-            Part(PrimitiveType.Sphere, t, new Vector3(0, 0.80f, 0.16f), new Vector3(0.60f, 0.50f, 0.52f), Fur);
-            Part(PrimitiveType.Sphere, t, new Vector3(0, 0.82f, 0.31f), new Vector3(0.50f, 0.18f, 0.28f), Dark);
-            Part(PrimitiveType.Sphere, t, new Vector3(0, 0.72f, 0.42f), new Vector3(0.20f, 0.16f, 0.22f), Color.white);
-            Part(PrimitiveType.Sphere, t, new Vector3(0, 0.75f, 0.53f), Vector3.one * 0.08f, Dark);
-            Part(PrimitiveType.Cylinder, t, new Vector3(0, 0.58f, 0.06f), new Vector3(0.50f, 0.06f, 0.50f), scarf);
-            foreach (int s in new[] { -1, 1 })
-            {
-                Part(PrimitiveType.Sphere, t, new Vector3(0.20f * s, 1.02f, 0.10f), new Vector3(0.18f, 0.20f, 0.10f), Dark);
-                Part(PrimitiveType.Sphere, t, new Vector3(0.12f * s, 0.84f, 0.43f), Vector3.one * 0.09f, Color.white);
-                Part(PrimitiveType.Sphere, t, new Vector3(0.20f * s, 0.08f, 0.10f), new Vector3(0.18f, 0.14f, 0.26f), Dark);
-            }
-            for (int i = 0; i < 4; i++)
-                Part(PrimitiveType.Sphere, t, new Vector3(0, 0.38f + i * 0.09f, -0.38f - i * 0.13f), Vector3.one * (0.26f - i * 0.02f), i % 2 == 0 ? Fur : Dark);
-            return root;
-        }
-
         public static Color Hex(string s) => new Color32((byte)System.Convert.ToInt32(s.Substring(0, 2), 16), (byte)System.Convert.ToInt32(s.Substring(2, 2), 16), (byte)System.Convert.ToInt32(s.Substring(4, 2), 16), 255);
 
-        /// <summary>The parts of an item that don't move, measured on the final raccoon (head centre at height 1.3).</summary>
+        /// <summary>The parts of an item that don't move, measured on the reference raccoon (head centre at height 1.3) and fitted by Catalog.Fit.</summary>
         public static void Solid(Transform t, string id)
         {
             const PrimitiveType Ball = PrimitiveType.Sphere, Tin = PrimitiveType.Cylinder, Box = PrimitiveType.Cube; Color gold = Hex("f7c331");

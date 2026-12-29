@@ -130,7 +130,7 @@ public class MatchTests
     {
         var m = Empty(); int golden = 0, ticks = 0;
         while (!m.Over) { m.Tick(new[] { Idle, Idle }); ticks++; golden += m.Events.Count(e => e.Kind == EventKind.GoldenAppeared); }
-        Assert.Equal(1, golden); Assert.Equal(180 * Rules.TickRate, ticks);
+        Assert.Equal(1, golden); Assert.Equal((int)(new Rules().MatchLength * Rules.TickRate), ticks);
     }
 
     [Fact] public void Hostile_input_cannot_break_speed_or_position()

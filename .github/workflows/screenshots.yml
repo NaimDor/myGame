@@ -1,0 +1,56 @@
+name: Screenshots
+
+# Builds the real game for Linux, lets it play itself and keeps the pictures, so changes can be looked at before they reach a phone.
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["Unity/**", ".github/workflows/screenshots.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tour:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v4
+        with:
+          path: Unity/Library
+          key: library-linux-${{ hashFiles('Unity/Assets/**', 'Unity/Packages/**', 'Unity/ProjectSettings/**') }}
+          restore-keys: library-linux-
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+      - uses: game-ci/unity-builder@v5
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: Unity
+          targetPlatform: StandaloneLinux64
+          buildMethod: BuildScript.BuildTour
+          buildsPath: build
+          buildName: tour
+          versioning: None
+          allowDirtyBuild: true
+      - name: Play and take pictures
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 > /dev/null
+          game=$(find build -maxdepth 3 -type f \( -name 'tour' -o -name 'tour.x86_64' \) | head -1); sudo chmod +x "$game"; mkdir -p shots
+          timeout 1200 xvfb-run -a -s "-screen 0 1334x750x24" "$game" -tour "$PWD/shots" -force-glcore -screen-width 1334 -screen-height 750 -screen-fullscreen 0 -logFile "$PWD/shots/player.log" || echo "player stopped with $?"
+          grep -nE "Exception|Error|error|Shader|shader" shots/player.log | head -40 || true
+          ls shots | wc -l
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: shots
+          retention-days: 7

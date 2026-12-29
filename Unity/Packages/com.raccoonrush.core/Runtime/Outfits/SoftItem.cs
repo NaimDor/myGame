@@ -13,6 +13,9 @@ namespace RaccoonRush.Core
         public static Vec3 operator -(Vec3 a, Vec3 b) => new Vec3(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
         public static Vec3 operator *(Vec3 a, float s) => new Vec3(a.X * s, a.Y * s, a.Z * s);
         public static Vec3 Lerp(Vec3 a, Vec3 b, float t) => a + (b - a) * t;
+        public static float Dot(Vec3 a, Vec3 b) => a.X * b.X + a.Y * b.Y + a.Z * b.Z;
+        public static Vec3 Cross(Vec3 a, Vec3 b) => new Vec3(a.Y * b.Z - a.Z * b.Y, a.Z * b.X - a.X * b.Z, a.X * b.Y - a.Y * b.X);
+        public Vec3 Normalized { get { float n = Length; return n < 1e-9f ? new Vec3(0, 0, 0) : this * (1 / n); } }
     }
 
     /// <summary>Where the wearer is. The axes carry the wearer's scale, so 1 local unit is one axis length. Y is up, Z is forward.</summary>
@@ -22,6 +25,13 @@ namespace RaccoonRush.Core
         public Pose(Vec3 pos, Vec3 right, Vec3 up, Vec3 forward) { Pos = pos; Right = right; Up = up; Forward = forward; }
         public float Scale => Up.Length;
         public Vec3 World(Vec3 p) => Pos + Right * p.X + Up * p.Y + Forward * p.Z;
+        public Vec3 Local(Vec3 p) { Vec3 d = p - Pos; return new Vec3(Vec3.Dot(d, Right) / Vec3.Dot(Right, Right), Vec3.Dot(d, Up) / Vec3.Dot(Up, Up), Vec3.Dot(d, Forward) / Vec3.Dot(Forward, Forward)); }
+        /// <summary>Something that rides along at this place, turn and size.</summary>
+        public Pose Child(Vec3 pos, Quat rot, float scale)
+        {
+            Pose me = this; Vec3 Axis(float x, float y, float z) { Vec3 a = rot * new Vec3(x, y, z) * scale; return me.Right * a.X + me.Up * a.Y + me.Forward * a.Z; }
+            return new Pose(World(pos), Axis(1, 0, 0), Axis(0, 1, 0), Axis(0, 0, 1));
+        }
         public static Pose Lerp(Pose a, Pose b, float t) => new Pose(Vec3.Lerp(a.Pos, b.Pos, t), Vec3.Lerp(a.Right, b.Right, t), Vec3.Lerp(a.Up, b.Up, t), Vec3.Lerp(a.Forward, b.Forward, t));
         public static Pose Facing(Vec3 pos, float yaw, float scale = 1)
         {
@@ -52,6 +62,9 @@ namespace RaccoonRush.Core
         public readonly int Columns;
         public readonly string Color, EndColor; // hex
         public readonly float EndRadius;        // ball, bell or balloon on the last point
+
+        /// <summary>The wearer's body as spheres in world space, when it moves in ways one Pose can't tell.</summary>
+        public (Vec3 at, float r)[] Colliders;
 
         readonly Vec3[] _rest, _prev; readonly bool[] _pinned; readonly List<Link> _links = new List<Link>();
         readonly float _gravity, _damping, _stiffness; bool _started; Pose _last; float _lastStep = 1 / 120f;
@@ -160,9 +173,9 @@ namespace RaccoonRush.Core
         Vec3 PushOut(Vec3 p, float r, Pose pose, float scale)
         {
             if (_stiffness < 0.02f)   // springy items such as hats are attached to the head, so they skip this
-                foreach (var (at, size) in Body)
+                foreach (var (at, size) in Colliders ?? Body)
                 {
-                    Vec3 c = pose.World(at), d = p - c; float len = d.Length, min = size * scale + r;
+                    Vec3 c = Colliders != null ? at : pose.World(at), d = p - c; float len = d.Length, min = (Colliders != null ? size : size * scale) + r;
                     if (len < min && len > 1e-6f) p = c + d * (min / len);
                 }
             return p.Y < r ? new Vec3(p.X, r, p.Z) : p;   // the floor

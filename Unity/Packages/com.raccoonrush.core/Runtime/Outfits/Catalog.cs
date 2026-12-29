@@ -66,6 +66,22 @@ namespace RaccoonRush.Core
             new Item("lantern", "Moon lantern", Slot.Tail, Goal.DailyHouses, 7, P(() => SoftItem.Rope(V(0.12f, 1.22f, -0.96f), V(0.12f, 0.95f, -1.15f), 5, 0.012f, 0.012f, "f3f0ea", endColor: "ffe9a8", endRadius: 0.13f))),
         };
 
+        /// <summary>
+        /// Items are measured on one reference raccoon. This says which point of the item goes to the wearer's anchor for its slot, and how big it is.
+        /// </summary>
+        public static void Fit(Item i, out Vec3 from, out float scale, out bool tip)
+        {
+            tip = i.Id == "lantern";
+            switch (i.Slot)
+            {
+                case Slot.Head: from = V(0, 1.66f, 0.02f); scale = 0.80f; return;
+                case Slot.Face: from = i.Id == "bandana" ? V(0, 1.36f, 0.47f) : V(0, 1.31f, 0.50f); scale = i.Id == "bandana" ? 0.95f : 1; return;
+                case Slot.Neck: from = V(0, 0.97f, 0.02f); scale = 0.42f; return;
+                case Slot.Back: from = i.Id == "balloon" ? V(0.12f, 0.80f, -0.38f) : V(0, 0.98f, -0.38f); scale = i.Id == "balloon" ? 0.80f : 0.55f; return;
+                default: from = i.Id == "ribbon" ? V(0.16f, 0.72f, -0.98f) : i.Id == "lantern" ? V(0.12f, 1.22f, -0.96f) : V(0.10f, 0.45f, -0.70f); scale = 0.65f; return;
+            }
+        }
+
         public static Item Find(string id) => Array.Find(All, i => i.Id == id);
     }
 }

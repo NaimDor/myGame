@@ -4,17 +4,18 @@ using UnityEngine;
 
 namespace RaccoonRush.Game
 {
-    /// <summary>Starts itself in any scene: menu, 3-minute match against bots, results, again.</summary>
-    public sealed class GameApp : MonoBehaviour
+    /// <summary>Starts itself in any scene: menu, 2-minute match against bots, results, again.</summary>
+    public sealed partial class GameApp : MonoBehaviour
     {
-        enum Screens { Menu, Settings, Wardrobe, Countdown, Playing, Results }
+        enum Screens { Menu, Settings, Wardrobe, Raccoons, Countdown, Playing, Results }
         const int Me = 0;
-        static readonly string[] Names = { "You", "Bandit", "Mochi", "Trashley" };
+        static readonly string[] Names = { "You", "", "", "" };   // the others are called what they are
+        static readonly string[] About = { "The planner. Always has a bag ready.", "Small, fast, looks innocent.", "Has never once been caught. So Slick says.", "Lost half an ear to a toaster. Won.", "Came for the cake. Stayed for the cake.", "Steals only what sparkles." };
         static readonly string[] GadgetNames = { "Throw loot", "Pillow", "Squeaky toy", "Banana", "Pots", "Tomato", "Stinky sock", "Glue", "Fake loot" };
         static readonly string[] TwistNames = { "", "POWER CUT", "SLIPPERY FLOORS", "GUARD DOG" };
         static readonly string[] TwistHints = { "", "You can only see what's near you", "Someone waxed the house", "Loot in the garden makes him chase you" };
 
-        Screens _screen = Screens.Menu; Match _match; MatchView _view; Bot[] _bots; readonly PlayerInput[] _inputs = new PlayerInput[4];
+        Screens _screen = Screens.Menu; Match _match; MatchView _view; Showcase _stage; int _who; readonly int[] _cast = new int[4]; Bot[] _bots; readonly PlayerInput[] _inputs = new PlayerInput[4];
         readonly Controls _controls = new Controls(); float _clock, _count, _bannerLeft, _resultsAt; string _banner = ""; Camera _cam; Light _light; int _best; int _daily = NoDaily; bool _newBest;
         const int NoDaily = int.MinValue;   // otherwise the number of the daily house being played
         FrameRate _fps; Wardrobe _wardrobe; Wardrobe.Reward _reward; int _page;
@@ -31,14 +32,19 @@ namespace RaccoonRush.Game
             _light = new GameObject("Moon").AddComponent<Light>(); _light.type = LightType.Directional; _light.intensity = 1.15f;
             _light.shadows = LightShadows.Soft; _light.transform.rotation = Quaternion.Euler(52, -35, 0); _light.color = Color.white;
             RenderSettings.ambientLight = new Color(0.42f, 0.44f, 0.58f);
-            _disc = MakeDisc(); _wardrobe = Wardrobe.Load(PlayerPrefs.GetString("wardrobe", "")); NewMatch();
+            _disc = MakeDisc(); _wardrobe = Wardrobe.Load(PlayerPrefs.GetString("wardrobe", ""));
+            _who = Mathf.Clamp(PlayerPrefs.GetInt("raccoon", 0), 0, RaccoonModel.All.Length - 1); _stage = new Showcase(); _stage.Dress(_who, _wardrobe.Outfit.ToArray());
         }
 
         void NewMatch()
         {
             _view?.Dispose(); ulong seed = _daily != NoDaily ? DailyHouse.Seed(_daily) : (ulong)System.DateTime.UtcNow.Ticks;
             _match = new Match(seed); _bots = Enumerable.Range(0, 4).Select(i => new Bot(i, seed, 0.55f)).ToArray();
-            _view = new MatchView(_match, _cam, _light, Me, Outfits(seed)); _clock = 0; _bannerLeft = 0; _controls.Reset();
+            // Four different raccoons in every match: yours and three others.
+            var pick = new Rng(seed + 7); var rest = Enumerable.Range(0, RaccoonModel.All.Length).Where(i => i != _who).ToList(); _cast[Me] = _who;
+            for (int i = 1; i < 4; i++) { int k = pick.Range(rest.Count); _cast[i] = rest[k]; rest.RemoveAt(k); Names[i] = RaccoonModel.Names[_cast[i]]; }
+            for (int i = 0; i < 4; i++) Art.PlayerColors[i] = Art.Hex(RaccoonModel.Colors[_cast[i]]);
+            _view = new MatchView(_match, _cam, _light, Me, Outfits(seed), _cast); _clock = 0; _bannerLeft = 0; _controls.Reset();
         }
 
         /// <summary>Yours, and a random one for each bot so the shop advertises itself.</summary>
@@ -50,10 +56,11 @@ namespace RaccoonRush.Game
         }
 
         void SaveWardrobe() { PlayerPrefs.SetString("wardrobe", _wardrobe.Save()); PlayerPrefs.Save(); }
+        bool InMatch => _screen == Screens.Countdown || _screen == Screens.Playing || _screen == Screens.Results;
 
         void Update()
         {
-            float dt = Mathf.Min(Time.deltaTime, 0.1f); _bannerLeft -= dt; _fps.Count();
+            float dt = Mathf.Min(Time.deltaTime, 0.1f); TourStep(); _bannerLeft -= dt; _fps.Count();
             if (_screen == Screens.Countdown && (_count -= dt) <= 0) { _screen = Screens.Playing; _controls.Reset(); Say("GRAB THE LOOT!", 1.5f); }
             if (_screen == Screens.Playing)
             {
@@ -61,12 +68,12 @@ namespace RaccoonRush.Game
                 while (_clock >= Rules.Dt && !_match.Over)
                 {
                     _clock -= Rules.Dt; _inputs[Me] = _controls.Take();
-                    for (int i = 1; i < 4; i++) _inputs[i] = _bots[i].Decide(_match);
+                    for (int i = _autoplay ? 0 : 1; i < 4; i++) _inputs[i] = _bots[i].Decide(_match);
                     _match.Tick(_inputs); _view.OnTick(); foreach (var e in _match.Events) Announce(e);
                 }
                 if (_match.Over) Finish();
             }
-            _view.Draw(_screen == Screens.Playing ? Mathf.Clamp01(_clock / Rules.Dt) : 1, dt);
+            _stage.Show(!InMatch); if (InMatch) _view.Draw(_screen == Screens.Playing ? Mathf.Clamp01(_clock / Rules.Dt) : 1, dt); else _stage.Draw(_cam, _light, dt);
         }
 
         void Finish()
@@ -113,18 +120,18 @@ namespace RaccoonRush.Game
             switch (_screen)
             {
                 case Screens.Menu:
-                    Box(new Rect(0, 0, Screen.width, Screen.height), new Color(0.05f, 0.06f, 0.15f, 0.6f));
-                    Label(cx, 24, 13, "RACCOON RUSH", new Color(1f, 0.82f, 0.25f));
-                    Label(cx, 40, 4.5f, "Grab loot. Bank it at your can. Don't wake the human.", Color.white);
-                    if (_best > 0) Label(cx, 50, 4.5f, "Best: " + _best, Color.white);
-                    if (Press(cx, 63, "PLAY")) { _daily = NoDaily; Begin(); }
-                    if (Press(cx, 81, "DAILY HOUSE")) { _daily = Today; Begin(); }
-                    if (Press(cx - 58 * U, 63, "SETTINGS", 40)) _screen = Screens.Settings;
-                    if (Press(cx + 58 * U, 63, "WARDROBE", 40)) { _screen = Screens.Wardrobe; _page = 0; }
-                    Label(cx + 58 * U, 74, 4, $"{_wardrobe.Shinies} shinies", new Color(1f, 0.82f, 0.25f));
+                    float bx = cx + 38 * U;   // buttons on the right, your raccoon on the left
+                    Label(bx, 14, 12, "RACCOON RUSH", new Color(1f, 0.82f, 0.25f)); Label(bx, 25, 4, "Grab loot. Bank it at your can. Don't wake the human.", Color.white);
+                    if (Press(bx, 39, "PLAY", 64, 16)) { _daily = NoDaily; Begin(); }
+                    if (Press(bx, 57, "DAILY HOUSE", 64)) { _daily = Today; Begin(); }
                     int todays = PlayerPrefs.GetInt(DailyKey(Today), 0); var wait = DailyHouse.UntilNext(System.DateTime.UtcNow);
-                    Label(cx, 93, 3.6f, (todays > 0 ? $"Today's best: {todays}.  " : "Same house for everyone today.  ") + $"New one in {(int)wait.TotalHours}h {wait.Minutes}m", Color.white);
+                    Label(bx, 67, 3.4f, (todays > 0 ? $"Today's best: {todays}.  " : "Same house for everyone today.  ") + $"New one in {(int)wait.TotalHours}h {wait.Minutes}m", Color.white);
+                    if (Press(bx - 32 * U, 79, "RACCOON", 30, 12, new Color(0.55f, 0.36f, 0.94f))) _screen = Screens.Raccoons;
+                    if (Press(bx, 79, "OUTFITS", 30, 12, new Color(0.55f, 0.36f, 0.94f))) { _screen = Screens.Wardrobe; _page = 0; }
+                    if (Press(bx + 32 * U, 79, "SETTINGS", 30, 12, new Color(0.35f, 0.38f, 0.52f))) _screen = Screens.Settings;
+                    Label(bx, 91, 4, $"{_wardrobe.Shinies} shinies" + (_best > 0 ? $"     Best: {_best}" : ""), new Color(1f, 0.82f, 0.25f));
                     break;
+                case Screens.Raccoons: RaccoonScreen(cx + 38 * U); break;
                 case Screens.Settings: SettingsScreen(cx); break;
                 case Screens.Wardrobe: WardrobeScreen(cx); break;
                 case Screens.Countdown:
@@ -197,22 +204,35 @@ namespace RaccoonRush.Game
             if (Press(cx, 86, "BACK", 40, 12)) _screen = Screens.Menu;
         }
 
+        void RaccoonScreen(float bx)
+        {
+            Label(bx, 10, 7, "CHOOSE YOUR RACCOON", new Color(1f, 0.82f, 0.25f));
+            for (int i = 0; i < RaccoonModel.All.Length; i++)
+            {
+                Color c = Art.Hex(RaccoonModel.Colors[i]); float x = bx + (i % 2 == 0 ? -24 : 24) * U, y = 27 + i / 2 * 17;
+                if (i == _who) Box(new Rect(x - 23 * U, (y - 7.6f) * U, 46 * U, 15.2f * U), Color.white);
+                if (Press(x, y, RaccoonModel.Names[i], 44, 13, Color.Lerp(c, Color.black, i == _who ? 0.05f : 0.35f)) && i != _who) { _who = i; PlayerPrefs.SetInt("raccoon", i); PlayerPrefs.Save(); Dress(); }
+            }
+            Label(bx, 75, 4.2f, About[_who], Color.white); if (Press(bx, 89, "BACK", 40, 12)) _screen = Screens.Menu;
+        }
+
+        void Dress() => _stage.Dress(_who, _wardrobe.Outfit.ToArray());
+
         void WardrobeScreen(float cx)
         {
             const int perPage = 6; int pages = (Catalog.All.Length + perPage - 1) / perPage;
-            Box(new Rect(0, 0, Screen.width, Screen.height), new Color(0.05f, 0.06f, 0.15f, 0.85f));
-            Label(cx, 8, 7, "WARDROBE", new Color(1f, 0.82f, 0.25f)); Label(cx, 16, 4, $"{_wardrobe.Shinies} shinies", Color.white);
+            cx += 33 * U; Label(cx, 8, 7, "OUTFITS", new Color(1f, 0.82f, 0.25f)); Label(cx, 16, 4, $"{_wardrobe.Shinies} shinies", Color.white);
             for (int n = 0; n < perPage && _page * perPage + n < Catalog.All.Length; n++)
             {
-                Item i = Catalog.All[_page * perPage + n]; float x = cx + (n % 2 == 0 ? -42 : 42) * U, y = 30 + n / 2 * 18; bool worn = _wardrobe.Worn(i.Slot) == i, owned = _wardrobe.Owns(i);
+                Item i = Catalog.All[_page * perPage + n]; float x = cx + (n % 2 == 0 ? -27 : 27) * U, y = 30 + n / 2 * 18; bool worn = _wardrobe.Worn(i.Slot) == i, owned = _wardrobe.Owns(i);
                 string state = worn ? "Wearing (tap to take off)" : owned ? "Tap to wear" : i.Goal != Goal.None ? $"{GoalText(i.Goal)}: {Mathf.Min(_wardrobe.Progress(i.Goal), i.GoalCount)} / {i.GoalCount}" : $"{i.Price} shinies";
-                var r = new Rect(x - 38 * U, (y - 7.5f) * U, 76 * U, 15 * U);
+                var r = new Rect(x - 26 * U, (y - 7.5f) * U, 52 * U, 15 * U);
                 Box(r, worn ? new Color(0.20f, 0.60f, 0.35f) : owned ? new Color(0.20f, 0.45f, 0.75f) : _wardrobe.Shinies >= i.Price && i.Goal == Goal.None ? new Color(0.75f, 0.50f, 0.15f) : new Color(0.25f, 0.27f, 0.38f));
-                Label(x, y - 3, 4.6f, i.Name, Color.white); Label(x, y + 3.5f, 3.4f, state, new Color(1, 1, 1, 0.85f));
-                if (GUI.Button(r, GUIContent.none, GUIStyle.none) && (owned ? _wardrobe.Toggle(i) : _wardrobe.Buy(i))) SaveWardrobe();
+                Label(x, y - 3, 4.2f, i.Name, Color.white); Label(x, y + 3.5f, 2.9f, state, new Color(1, 1, 1, 0.85f));
+                if (GUI.Button(r, GUIContent.none, GUIStyle.none) && (owned ? _wardrobe.Toggle(i) : _wardrobe.Buy(i))) { SaveWardrobe(); Dress(); }
             }
-            if (Press(cx - 40 * U, 91, "BACK", 30, 11)) { _screen = Screens.Menu; NewMatch(); }
-            if (Press(cx + 40 * U, 91, $"MORE  {_page + 1}/{pages}", 30, 11)) _page = (_page + 1) % pages;
+            if (Press(cx - 27 * U, 91, "BACK", 30, 11)) _screen = Screens.Menu;
+            if (Press(cx + 27 * U, 91, $"MORE  {_page + 1}/{pages}", 30, 11)) _page = (_page + 1) % pages;
         }
 
         static string GoalText(Goal g)
@@ -231,7 +251,7 @@ namespace RaccoonRush.Game
 
         void Results(float cx)
         {
-            Box(new Rect(0, 0, Screen.width, Screen.height), new Color(0.05f, 0.06f, 0.15f, 0.75f));
+            Box(new Rect(0, 0, Screen.width, Screen.height), new Color(0.05f, 0.06f, 0.15f, 0.35f));
             int[] rank = _match.Ranking(); int mine = System.Array.IndexOf(rank, Me), score = _match.Players[Me].Banked;
             Label(cx, 12, 10, mine == 0 ? "YOU WIN!" : "You came " + new[] { "1st", "2nd", "3rd", "4th" }[mine], new Color(1f, 0.82f, 0.25f));
             // Always name the nearest rival: that gap is the reason to play again.

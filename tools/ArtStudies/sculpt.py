@@ -35,7 +35,10 @@ def spline(pts,n):
     return out
 def chain(P,C,rad,want=False):     # distance to a smooth tube; far away it just says "far"
     C=np.asarray(C,float); n=len(C)-1; m=max(1,int(np.ceil(160/n))); g=np.linspace(0,n,n*m+1); k=np.minimum(g.astype(int),n-1); D_=C[k]+(C[k+1]-C[k])*(g-k)[:,None]; g=g/n
-    q,ix=cKDTree(D_).query(P.reshape(-1,3),distance_upper_bound=float(np.max(rad(g)))+.15); far=ix>=len(g); t=g[np.where(far,0,ix)]; e=np.where(far,.15,q-rad(t)).reshape(P.shape[:-1])
+    q,ix=cKDTree(D_).query(P.reshape(-1,3),distance_upper_bound=float(np.max(rad(g)))+.15); far=ix>=len(g); t=g[np.where(far,0,ix)]; e=np.where(far,.15,q-rad(t)); R_=rad(g); k=np.nonzero(~far)[0]
+    if np.ptp(R_)>0 and len(k):     # where the tube narrows quickly, a thicker spot further back can be closer: keeps tips round
+        for o in range(5,46,5): j=np.maximum(ix[k]-o,0); e[k]=np.minimum(e[k],np.sqrt(((P.reshape(-1,3)[k]-D_[j])**2).sum(-1))-R_[j])
+    e=e.reshape(P.shape[:-1])
     return (e,np.where(far,0,t).reshape(P.shape[:-1])) if want else e
 def ik(s,t,l1,l2,bend):
     s=np.asarray(s,float); t=np.asarray(t,float); v=t-s; D_=np.linalg.norm(v); L=min(D_,(l1+l2)*.995); u=v/D_; t=s+u*L; x=(l1*l1-l2*l2+L*L)/(2*L); h=math.sqrt(max(0,l1*l1-x*x)); b=np.asarray(bend,float); b=b-u*(b@u); b/=np.linalg.norm(b); return s+u*x+b*h,t
@@ -124,9 +127,12 @@ def field(d,J,P,torso=False):
         limbs.append(l); b=smin(b,l,.055)
     C=spline(J['tail'],240); b=smin(b,chain(P,C,tail_r(d)),.06)
     return b
-def skin(d,J,vox,parent):
+def shape(d,J):     # the whole body as one distance function, plus the way into the head's own space
     Rm=rotm(J['hrot']); hs=d['hs']; loc=lambda P:(P-J['head'])@Rm/hs
-    f=lambda P:smin(field(d,J,P),head_sdf(d,loc(P))*hs,.045)
+    return (lambda P:smin(field(d,J,P),head_sdf(d,loc(P))*hs,.045)),loc,Rm
+def grad(f,vs,e=.004): gr=np.stack([f(vs+x)-f(vs-x) for x in np.eye(3)*e],-1); return gr/np.maximum(np.linalg.norm(gr,axis=1,keepdims=True),1e-9)
+def sculpt(d,J,vox):
+    f,loc,_=shape(d,J); hs=d['hs']
     pts=[J['head']+V3(.5,.42,.55)*hs*k for k in (-1,1)]+[J['head']+V3(0,-.6,0)*hs]+[x[i]+k*.16 for x in J['legs']+J['arms'] for i in range(3) for k in (-1,1)]+[p+k*.17 for p in J['tail'] for k in (-1,1)]+[l[3]+k*.10 for l in J['legs'] for k in (-1,1)]
     lo=np.min(pts,0); hi=np.max(pts,0); lo[2]=max(lo[2],-.03)
     # rough pass first, then only the blocks the surface crosses
@@ -135,18 +141,21 @@ def skin(d,J,vox,parent):
     for i in range(0,len(idx),400):
         I=idx[i:i+400]*B; Q=I[:,None,None,None,:]+off[None]; val=f(lo+Q*vox); vol[Q[...,0],Q[...,1],Q[...,2]]=val
     vs,fs,_,_=marching_cubes(vol,0,spacing=(vox,)*3); vs=vs+lo
-    e=.004; gr=np.stack([f(vs+V3(*(e*(i==k) for i in range(3))))-f(vs-V3(*(e*(i==k) for i in range(3)))) for k in range(3)],-1); gr/=np.maximum(np.linalg.norm(gr,axis=1,keepdims=True),1e-9)
-    t0=vs[fs[:4000]]; fn=np.cross(t0[:,1]-t0[:,0],t0[:,2]-t0[:,0]); fs=fs if (fn*gr[fs[:4000,0]]).sum()>0 else fs[:,::-1]      # faces point outwards
-    # colours
+    gr=grad(f,vs)
+    t0=vs[fs[:4000]]; fn=np.cross(t0[:,1]-t0[:,0],t0[:,2]-t0[:,0]); return vs,(fs if (fn*gr[fs[:4000,0]]).sum()>0 else fs[:,::-1]),gr      # faces point outwards
+def paint(d,J,vs,gr):
+    loc=shape(d,J)[1]; hs=d['hs']
     F,K,L=[np.array(hx(d[k])[:3]) for k in ('fur','dark','light')]; c=np.repeat(F[None],len(vs),0)
     w=J.get('w',1. if J['quad'] else 0.); Mt=rotm(J.get('te',(0,0,0)))
     m=w*np.clip((-gr[:,2]-.45)/.25,0,1)*np.clip((.105*d['slim']-np.abs(vs[:,0]))/.03,0,1)*(vs[:,2]>.2)
-    q=(vs-(J['chest']*.45+J['pelvis']*.55))@Mt; m=np.maximum(m,(1-w)*(1-seg(.10,np.hypot(q[:,0]/(.122*d['slim']),(q[:,2]-.01)/.285))[:,0])*np.clip(-(gr@Mt)[:,1]/.3,0,1))
+    q=(vs-(J['chest']*.45+J['pelvis']*.55))@Mt; m=np.maximum(m,(1 if J.get('belly') else 1-w)*(1-seg(.10,np.hypot(q[:,0]/(.122*d['slim']),(q[:,2]-.01)/.285))[:,0])*np.clip(-(gr@Mt)[:,1]/.3,0,1))
     c=c*(1-m[:,None])+L*m[:,None]; body=field(d,J,vs); hd_=head_sdf(d,loc(vs))*hs; tor=field(d,J,vs,True)
     for limb,st in [(l,.10) for l in J['legs']]+[(x,.22) for x in J['arms']]:
         p=[limb[0],limb[1],limb[2],limb[3] if st==.10 else limb[2]+limb[3]*.12]; e_,t=chain(vs,p,lambda t:.05*np.ones_like(t),True); m=np.clip((t-(.44 if st==.22 else .50))/.12,0,1); m=m*m*(3-2*m)*np.clip((tor-e_)/.018+.6,0,1)*np.clip((.075-e_)/.02,0,1); c=c*(1-m[:,None])+K*m[:,None]
     C=spline(J['tail'],240); e_,t=chain(vs,C,tail_r(d),True); w=.5+.5*np.sin((t*5.0+.02)*tau); m=np.clip((w-.5)/(.10+.12*(SHARP<1))+.5,0,1)*np.clip((.02-e_)/.012,0,1)*np.clip((t-.10)/.03,0,1); m=np.where((t>.80)&(e_<.02),np.maximum(m,np.clip((t-.875)/.01,0,1)),m); c=c*(1-m[:,None])+K*m[:,None]
-    hc=head_col(d,loc(vs),(F,K,L)); m=np.clip((body-hd_)/.03+.5,0,1)[:,None]; c=c*(1-m)+hc*m
+    hc=head_col(d,loc(vs),(F,K,L)); m=np.clip((body-hd_)/.03+.5,0,1)[:,None]; return c*(1-m)+hc*m,body,hd_,C
+def skin(d,J,vox,parent):
+    vs,fs,gr=sculpt(d,J,vox); c,body,hd_,C=paint(d,J,vs,gr); _,loc,Rm=shape(d,J)
     if FUR: hair=hair_length(d,J,vs,loc(vs),body,hd_,C)
     me=bpy.data.meshes.new('skin'); me.from_pydata(vs.tolist(),[],fs.tolist()); me.update(); me.polygons.foreach_set('use_smooth',np.ones(len(fs),bool)); me.normals_split_custom_set_from_vertices(gr.tolist())
     ca=me.color_attributes.new('Col','FLOAT_COLOR','POINT'); ca.data.foreach_set('color',np.concatenate([c,np.ones((len(c),1))],1).astype(np.float32).ravel())
@@ -223,7 +232,7 @@ def use_gpu():     # GPU=1 renders on an NVIDIA card
     if not on: raise SystemExit('No OptiX graphics card found')
     S.cycles.device='GPU'; print('GPU:',*on)
 if os.environ.get('THREADS'): S.render.threads_mode='FIXED'; S.render.threads=int(os.environ['THREADS'])
-if __name__=='__main__' and NAME not in('gallop','clip','hero'):
+if __name__=='__main__' and NAME not in('gallop','clip','hero','model'):
     vox=float(a[5]) if len(a)>5 else .009
     make(NAME,None,vox,(-.70,.05,.0),.34); make(NAME,2.95,vox,(.58,.0,.0),-.92)
     box((.08,.03,-.05),(3.0,1.0,.10),mat('b9794f',.35),bev=.04); box((0,0,-.11),(40,40,.02),mat('243056',.7),bev=.001); box((0,5,5),(40,.1,14),mat('2f3f78',.9),bev=.001)
@@ -243,4 +252,5 @@ if NAME=='gallop':     # all the designs running in place over a moving floor; t
 if os.environ.get('GPU'):
     bpy.ops.preferences.addon_enable(module='cycles') if 'cycles' not in bpy.context.preferences.addons else None; use_gpu()
 if NAME=='hero': exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'hero.py')).read(),'hero','exec'))
+if NAME=='model': exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'model.py')).read(),'model','exec'))
 if NAME=='clip': exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'clips.py')).read(),'clips','exec'))

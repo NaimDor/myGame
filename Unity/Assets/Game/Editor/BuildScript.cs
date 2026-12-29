@@ -35,6 +35,14 @@ public static class BuildScript
         if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) throw new Exception("Build failed: " + report.summary.result);
     }
 
+    /// <summary>CI entry point for a desktop build that plays itself and takes pictures (see Tour.cs).</summary>
+    public static void BuildTour()
+    {
+        Prepare(); PlayerSettings.fullScreenMode = FullScreenMode.Windowed; PlayerSettings.defaultScreenWidth = 1334; PlayerSettings.defaultScreenHeight = 750;
+        var report = BuildPipeline.BuildPlayer(new[] { Scene }, Arg("-customBuildPath"), BuildTarget.StandaloneLinux64, BuildOptions.None);
+        if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) throw new Exception("Build failed: " + report.summary.result);
+    }
+
     static string Arg(string name)
     {
         string[] a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, name);

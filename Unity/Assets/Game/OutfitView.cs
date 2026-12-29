@@ -7,26 +7,24 @@ namespace RaccoonRush.Game
     /// <summary>Dresses a raccoon: solid parts ride along, soft parts are moved by SoftItem.</summary>
     public sealed class OutfitView
     {
-        // The placeholder raccoon is smaller than the final model that items are measured on.
-        const float PlaceholderScale = 0.60f;
+        sealed class Worn { public Item Item; public Transform At; public Vector3 From; public float Scale; public bool Tip; }
+        sealed class Soft { public Worn On; public SoftItem Item; public Transform[] Beads; public Transform End; public Mesh Cloth; public GameObject ClothGo; public Vector3[] Verts; }
+        readonly List<Worn> _worn = new List<Worn>(); readonly List<Soft> _soft = new List<Soft>(); readonly RaccoonView _wearer; readonly Transform _root;
 
-        sealed class Soft { public SoftItem Item; public Transform[] Beads; public Transform End; public Mesh Cloth; public GameObject ClothGo; public Vector3[] Verts; }
-        readonly List<Soft> _soft = new List<Soft>(); readonly Transform _wearer, _root;
-
-        public OutfitView(Transform wearer, Transform world, IEnumerable<Item> items)
+        public OutfitView(RaccoonView wearer, Transform world, IEnumerable<Item> items)
         {
             _wearer = wearer; _root = new GameObject("Outfit").transform; _root.SetParent(world, false);
-            var rigid = new GameObject("Worn").transform; rigid.SetParent(wearer, false); rigid.localScale = Vector3.one * PlaceholderScale;
             foreach (var i in items)
             {
-                Art.Solid(rigid, i.Id);
-                foreach (var s in i.CreatePhysics()) _soft.Add(Build(s));
+                Catalog.Fit(i, out var from, out float scale, out bool tip); var w = new Worn { Item = i, From = From(from), Scale = scale, Tip = tip, At = new GameObject(i.Id).transform };
+                w.At.SetParent(wearer.Body, false); _worn.Add(w); Art.Solid(w.At, i.Id);
+                foreach (var s in i.CreatePhysics()) _soft.Add(Build(s, w));
             }
         }
 
-        Soft Build(SoftItem s)
+        Soft Build(SoftItem s, Worn on)
         {
-            var v = new Soft { Item = s }; Color c = Art.Hex(s.Color);
+            var v = new Soft { Item = s, On = on }; Color c = Art.Hex(s.Color);
             if (s.Columns > 0)
             {
                 int rows = s.Points.Length / s.Columns, n = s.Points.Length; v.Verts = new Vector3[n * 2]; var tri = new List<int>();
@@ -52,12 +50,17 @@ namespace RaccoonRush.Game
         /// <summary>Call every frame, after the raccoon has been placed.</summary>
         public void Draw(float dt)
         {
-            Transform w = _wearer; const float k = PlaceholderScale;
-            var pose = new Core.Pose(To(w.position), To(w.right * k), To(w.up * k), To(w.forward * k)); bool shown = w.gameObject.activeInHierarchy;
+            foreach (var w in _worn)
+            {
+                _wearer.Rig.Anchor(w.Item.Slot, w.Tip, out var pos, out var rot, out float fit); Quaternion q = RaccoonView.From(rot); float size = w.Scale * fit;
+                w.At.localRotation = q; w.At.localScale = Vector3.one * size; w.At.localPosition = From(pos) - q * (w.From * size);
+            }
+            bool shown = _wearer.Body.gameObject.activeInHierarchy;
             if (_root.gameObject.activeSelf != shown) _root.gameObject.SetActive(shown);
             foreach (var s in _soft)
             {
-                s.Item.Step(pose, dt); var p = s.Item.Points;
+                Transform a0 = s.On.At; s.Item.Colliders = _wearer.Rig.Body;
+                s.Item.Step(new Core.Pose(To(a0.position), To(a0.TransformVector(Vector3.right)), To(a0.TransformVector(Vector3.up)), To(a0.TransformVector(Vector3.forward))), dt); var p = s.Item.Points; float k = a0.lossyScale.y;
                 if (s.Cloth != null)
                 {
                     for (int i = 0; i < p.Length; i++) s.Verts[i] = s.Verts[i + p.Length] = From(p[i]);

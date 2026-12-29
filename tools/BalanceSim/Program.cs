@@ -22,7 +22,7 @@ double Avg(Func<Result, double> f) => r.Average(f);
 Console.WriteLine($"{n} matches");
 Console.WriteLine($"Winning score            {Avg(x => x.Scores.Max()):0}   last place {Avg(x => x.Scores.Min()):0}");
 Console.WriteLine($"Gap between 1st and 2nd  {Avg(x => x.Gap):0}   under 15% of the winner's score in {Avg(x => x.Gap < 0.15 * x.Scores.Max() ? 100 : 0):0}% of matches");
-Console.WriteLine($"Leader at 2:30 loses     {Avg(x => x.Comeback ? 100 : 0):0}%");
+Console.WriteLine($"Leader loses at the end   {Avg(x => x.Comeback ? 100 : 0):0}%");
 Console.WriteLine($"Lead changes             {Avg(x => x.LeadChanges):0.0}");
 Console.WriteLine($"Human wakes              {Avg(x => x.Wakes):0.0}   first at {r.Where(x => x.FirstWake > 0).Select(x => x.FirstWake).DefaultIfEmpty().Average():0}s");
 Console.WriteLine($"Raccoons caught          {Avg(x => x.Caught):0.0}");
