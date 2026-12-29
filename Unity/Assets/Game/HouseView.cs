@@ -29,14 +29,14 @@ namespace RaccoonRush.Game
             }
         }
         static Color32[] Two(string a, string b) => new Color32[] { Art.Hex(a), Art.Hex(b) };
-        static readonly Color32 Top = Art.Hex("36416f");
+        static readonly Color32 Top = Art.Hex("2c3152");
 
         public HouseView(Transform root, HousePlan plan, Color[] players)
         {
             _root = root; var h = plan.House; _bed = h.Bed; if (_kit == null) Load();
             foreach (var p in plan.Pieces) Put(p, plan, p.Player >= 0 ? (Color32)players[p.Player] : new Color32(255, 255, 255, 255));
             for (int y = 1; y < h.Height - 1; y++) for (int x = 1; x < h.Width - 1; x++) if (plan.Wall(x, y)) for (int k = 0; k < 4; k++) Corner(plan, x, y, k % 2 * 2 - 1, k / 2 * 2 - 1);
-            foreach (var b in _bins.Values) Make("House", b, _paint, true); Floor(plan); Shine(plan);
+            Floor(plan); foreach (var b in _bins.Values) Make("House", b, _paint, true); Shine(plan);
         }
 
         static void Load()
@@ -95,7 +95,29 @@ namespace RaccoonRush.Game
             }
             Quad(Core.Room.Garden, -24, -24, h.Width + 24, h.Height + 24, -0.012f);
             for (int y = 1; y < h.Height - 1; y++) for (int x = 1; x < h.Width - 1; x++) { var r = plan.At(x, y); if (r == Core.Room.Garden) continue; int from = x; while (x + 1 < h.Width - 1 && plan.At(x + 1, y) == r) x++; Quad(r, from, y, x + 1, y + 1, 0); }
+            // Under the walls too, so rounded corners don't show grass, and a strip of wood where one floor meets another.
+            for (int y = 1; y < h.Height - 1; y++) for (int x = 1; x < h.Width - 1; x++)
+            {
+                if (plan.Wall(x, y))
+                    for (int k = 0; k < 4; k++)
+                    {
+                        int qx = k % 2 * 2 - 1, qy = k / 2 * 2 - 1; var r = !plan.Wall(x + qx, y) ? plan.At(x + qx, y) : !plan.Wall(x, y + qy) ? plan.At(x, y + qy) : plan.At(x + qx, y + qy);
+                        if (r != Core.Room.Garden) Quad(r, x + k % 2 * 0.5f, y + k / 2 * 0.5f, x + k % 2 * 0.5f + 0.5f, y + k / 2 * 0.5f + 0.5f, 0);
+                    }
+                else foreach (bool right in new[] { true, false })
+                {
+                    int nx = right ? x + 1 : x, ny = right ? y : y + 1; Core.Room a = plan.At(x, y), b = plan.At(nx, ny);
+                    if (a != b && !plan.Wall(nx, ny)) Strip(right ? nx - 0.07f : x, right ? y : ny - 0.07f, right ? nx + 0.07f : x + 1, right ? y + 1 : ny + 0.07f);
+                }
+            }
             foreach (var s in sets) Make("Floor " + s.Key, s.Value, Floors[s.Key], false);
+        }
+
+        void Strip(float x0, float y0, float x1, float y1)
+        {
+            var b = At(x0, y0); int s = b.V.Count; const float up = 0.006f; var wood = new Color32(0x6e, 0x43, 0x2c, 190);
+            b.V.Add(new Vector3(x0, up, -y0)); b.V.Add(new Vector3(x1, up, -y0)); b.V.Add(new Vector3(x1, up, -y1)); b.V.Add(new Vector3(x0, up, -y1)); for (int i = 0; i < 4; i++) { b.N.Add(Vector3.up); b.C.Add(wood); b.S.Add(Vector2.one); }
+            b.T.AddRange(new[] { s, s + 1, s + 2, s, s + 2, s + 3 });
         }
 
         void Make(string name, Bin b, Material m, bool shadows)

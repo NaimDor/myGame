@@ -385,12 +385,12 @@ def floors(n=1024):
         i,j=np.floor(x/W),np.floor(y/W); u,v=np.abs(np.mod(x,W)-W/2),np.abs(np.mod(y,W)-W/2); q=np.hypot(np.maximum(u-(W/2-r),0),np.maximum(v-(W/2-r),0)); d=np.where((u>W/2-r)&(v>W/2-r),r-q,W/2-np.maximum(u,v)); return slab(d,pick(i,j)*(1+.03*(hsh(i,j,5)-.5))[...,None],gap,g)
     two=lambda a,b:lambda i,j:np.where(((i+j)%2)[...,None]<.5,rgb(a),rgb(b))
     png('kitchen',tiles(.5,two('ece2cf','86bfae'),'8f8a86',.62)); png('bath',tiles(.25,lambda i,j:np.where((((i%4==0)&(j%4==0)))[...,None],rgb('4f9fc4'),np.where(((i+j)%2)[...,None]<.5,rgb('dcebf0'),rgb('b9dbe6'))),'8fa6b8',.72,.035))
-    fo=[rgb(c) for c in ('e58f7f','efc873','7fbfae','86a6dc')]
+    fo=[rgb(c) for c in ('cf8a7c','dcbb78','84b0a3','8b9fc6')]
     png('play',tiles(1.,lambda i,j:np.stack(fo)[((i+2*(j%2)+ (j//2))%4).astype(int)],'8a6a6a',.10,.10))
     W=.25; a,b=np.floor(x/W).astype(int),np.floor(y/W).astype(int); k=(a-b)%4; hz=k<2; u,v=np.mod(x,W),np.mod(y,W)      # herringbone, blocks of one by two
     along=np.where(hz,np.where(k==0,u,u+W),np.where(k==3,v,v+W)); acr=np.where(hz,v,u); d=np.minimum(np.minimum(acr,W-acr),np.minimum(along,2*W-along)); ia=np.where(hz,a-(k==1),a); ib=np.where(hz,b,b-(k==2)); t=hsh(ia%16,ib%16,9)
     c=rgb('9a6238')+(rgb('74452b')-rgb('9a6238'))*t[...,None]; png('study',slab(d,c*(1+.02*np.sin(acr*160+t*9))[...,None],'38211a',.50,.007,.022))
-    dia=np.abs(np.mod(x+y,1)-.5)+np.abs(np.mod(x-y,1)-.5); c=rgb('7f74b8')*(1+.035*wave(9,1)[...,None]); m=ss(.20,.16,dia)[...,None]; c=c*(1-m)+rgb('a79ad6')*m; c=c*(1+.03*np.sin(x*math.tau*24)*np.sin(y*math.tau*24))[...,None]; png('bedroom',np.concatenate([c,np.zeros((n,n,1))],2))
+    dia=np.abs(np.mod(x+y,1)-.5)+np.abs(np.mod(x-y,1)-.5); c=rgb('8c7ba3')*(1+.035*wave(9,1)[...,None]); m=ss(.20,.16,dia)[...,None]; c=c*(1-m)+rgb('a594b8')*m; c=c*(1+.03*np.sin(x*math.tau*24)*np.sin(y*math.tau*24))[...,None]; png('bedroom',np.concatenate([c,np.zeros((n,n,1))],2))
     s=ss(-.12,.12,np.sin(x*math.tau/2)); c=rgb('4c8c5c')*(1-s[...,None])+rgb('5a9d66')*s[...,None]; tuft=ss(.45,1.0,wave(20,3)); tuft2=ss(.5,1.1,wave(28,8)); c=c*(1+.05*wave(5,2)-.10*tuft+.10*tuft2)[...,None]; png('garden',np.concatenate([c,np.zeros((n,n,1))],2))
 # ---------- write
 def clean(V,N,K,T):

@@ -56,25 +56,41 @@ namespace RaccoonRush.Core
                 Door(q, rng, from + 1 + rng.Range(Math.Max(1, to - from - 1)), hy, true);
             }
 
-            // Furniture, never touching a wall, so there is always a way round it.
-            int pieces = 2 + rng.Range(4);
-            for (int i = 0; i < pieces; i++)
-            {
-                int fw = 1 + rng.Range(3), fh = fw == 3 ? 1 : 1 + rng.Range(2);
-                int fx = Wall + 2 + rng.Range(w - Wall - 2), fy = Wall + 2 + rng.Range(h - Wall - 2);
-                bool clear = true;
-                for (int y = fy - 1; y <= fy + fh; y++)
-                    for (int x = fx - 1; x <= fx + fw; x++)
-                        clear &= y >= h || x >= w || q[y][x] == '.' || q[y][x] == 'D';
-                if (!clear) continue;
-                for (int y = fy; y < Math.Min(h, fy + fh); y++)
-                    for (int x = fx; x < Math.Min(w, fx + fw); x++) q[y][x] = 'F';
-            }
-
             // The bed is always in the middle, with room to run around it.
             for (int y = h - 2; y < h; y++) for (int x = w - 2; x < w; x++) q[y][x] = '.';
             q[h - 1][w - 1] = 'B';
+            Furnish(q, rng);
             return q;
+        }
+
+        /// <summary>Furniture against walls and standing free, about one piece for every 11 tiles. Doorways stay open and nothing makes a dead end.</summary>
+        static void Furnish(char[][] q, Rng rng)
+        {
+            int h = q.Length, w = q[0].Length, goal = (w - Wall - 1) * (h - Wall - 1) / 11, placed = 0;
+            char At(int x, int y) => q[y < h ? y : 2 * h - 2 - y][x < w ? x : 2 * w - 1 - x];
+            for (int i = 0; i < 300 && placed < goal; i++)
+            {
+                bool wall = i % 3 != 2; int fw = 1 + rng.Range(3), fh = 1; if (fw < 3 && rng.Value() < 0.4f) (fw, fh) = (1, 2); if (!wall && fw == 2) fh = 2;
+                int fx = Wall + 1 + rng.Range(w - Wall - 1), fy = Wall + 1 + rng.Range(h - Wall - 1); if (fx + fw > w - 3 && fy + fh > h - 3) continue;
+                bool clear = true; int walls = 0;
+                for (int y = fy - 1; y <= fy + fh; y++) for (int x = fx - 1; x <= fx + fw; x++)
+                {
+                    char c = At(x, y); bool inside = x >= fx && x < fx + fw && y >= fy && y < fy + fh;
+                    clear &= inside ? c == '.' && x < w && y < h : c == '.' || c == '#';
+                }
+                // Each side is all wall or all floor. Against a wall means its long side, or a corner.
+                bool Side(int x, int y, int dx, int dy, int n, bool counts) { char c = At(x, y); for (int k = 1; k < n; k++) if (At(x + dx * k, y + dy * k) != c) return false; if (c == '#' && counts) walls++; return true; }
+                clear = clear && Side(fx, fy - 1, 1, 0, fw, fw >= fh) && Side(fx, fy + fh, 1, 0, fw, fw >= fh) && Side(fx - 1, fy, 0, 1, fh, fh >= fw) && Side(fx + fw, fy, 0, 1, fh, fh >= fw);
+                if (!clear || (walls > 0) != wall) continue;
+                void Fill(char c) { for (int y = fy; y < fy + fh; y++) for (int x = fx; x < fx + fw; x++) q[y][x] = c; }
+                Fill('F');
+                for (int y = fy - 1; y <= fy + fh; y++) for (int x = fx - 1; x <= fx + fw; x++)
+                {
+                    if (Shut(x, y)) continue; int shut = (Shut(x + 1, y) ? 1 : 0) + (Shut(x - 1, y) ? 1 : 0) + (Shut(x, y + 1) ? 1 : 0) + (Shut(x, y - 1) ? 1 : 0); clear &= shut < 3;
+                }
+                if (clear) placed++; else Fill('.');
+            }
+            bool Shut(int x, int y) { char c = At(x, y); return c == '#' || c == 'F'; }
         }
 
         static void Door(char[][] q, Rng rng, int x, int y, bool horizontal)

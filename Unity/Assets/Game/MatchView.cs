@@ -36,8 +36,8 @@ namespace RaccoonRush.Game
             }
             _human = new Actor { Go = Art.Human(_root) }; _human.From = _human.To = World(m.Human.Pos);
             if (m.Dog != null) { _dog = new Actor { Go = Art.Dog(_root) }; _dog.From = _dog.To = World(m.Dog.Pos); }
-            _dark = m.Twist == Twist.PowerCut; _light.intensity = _dark ? 0.08f : 0.95f; HouseView.Lamps(_dark ? 0.06f : 1);
-            RenderSettings.ambientLight = _dark ? new Color(0.09f, 0.10f, 0.20f) : new Color(0.42f, 0.44f, 0.58f);
+            _dark = m.Twist == Twist.PowerCut; _light.intensity = _dark ? 0.08f : 0.62f; HouseView.Lamps(_dark ? 0.06f : 1);
+            RenderSettings.ambientLight = _dark ? new Color(0.09f, 0.10f, 0.20f) : new Color(0.27f, 0.31f, 0.50f);
             if (_dark)
             {
                 _torch = new GameObject("Torch").AddComponent<Light>(); _torch.transform.SetParent(_root, false);
@@ -143,7 +143,7 @@ namespace RaccoonRush.Game
             Vector3 step = _players[_me].To - _players[_me].From; _lead = Vector3.Lerp(_lead, step.magnitude > 0.05f ? step.normalized * 1.3f : Vector3.zero, 1 - Mathf.Exp(-2.5f * dt));
             _camPos = Watch != null ? Watch.Value + new Vector3(0, 7.7f, -5.5f) * Away : Vector3.Lerp(_camPos, CameraGoal(), 1 - Mathf.Exp(-7 * dt)); _shake = Mathf.Max(0, _shake - dt);
             _cam.transform.position = _camPos + Random.insideUnitSphere * (_shake * 0.35f); _cam.transform.rotation = Quaternion.Euler(54, 0, 0);
-            Color mood = _m.Human.Awake ? new Color(1f, 0.62f, 0.52f) : new Color(0.80f, 0.86f, 1f);
+            Color mood = _m.Human.Awake ? new Color(1f, 0.62f, 0.52f) : new Color(0.72f, 0.82f, 1f);
             _light.color = Color.Lerp(_light.color, mood, 4 * dt);
         }
 
@@ -180,7 +180,7 @@ namespace RaccoonRush.Game
             t.localPosition = On(Vector3.Lerp(_human.From, _human.To, blend));
             if (!h.Awake || h.Trip > 0)
             {
-                t.localRotation = Quaternion.Euler(-90, h.Awake ? Time.time * 200 : 90, 0); t.localPosition += Vector3.up * 0.30f; return;
+                t.localRotation = Quaternion.Euler(-90, h.Awake ? Time.time * 200 : 90, 0); t.localPosition += new Vector3(h.Awake ? 0 : 0.85f, 0.30f, 0); return;
             }
             if (dir.sqrMagnitude > 1e-5f) t.localRotation = Quaternion.Slerp(t.localRotation, Quaternion.LookRotation(dir), 1 - Mathf.Exp(-10 * dt));
             t.localPosition += Vector3.up * (Mathf.Abs(Mathf.Sin(Time.time * 9)) * 0.14f);

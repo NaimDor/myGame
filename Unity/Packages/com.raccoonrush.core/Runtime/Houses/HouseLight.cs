@@ -18,6 +18,12 @@ namespace RaccoonRush.Core
             var h = plan.House; Width = (h.Width + Margin * 2) * PerMeter; Height = (h.Height + Margin * 2) * PerMeter; Cells = new float[Width * Height * 4];
             for (int i = 3; i < Cells.Length; i += 4) Cells[i] = 1;
             for (int y = 0; y < h.Height; y++) for (int x = 0; x < h.Width; x++) if (plan.Wall(x, y) || plan.Border(x, y)) Shadow(x + 0.5f, y + 0.5f, 0.5f, 0.5f, 0.02f, 0.22f, 0.62f);
+            // A little warm light everywhere indoors, so the house glows against the blue garden.
+            for (int y = 0; y < Height; y++) for (int x = 0; x < Width; x++)
+            {
+                float px = X(x), py = X(y), d = Math.Min(Math.Min(px, h.Width - px), Math.Min(py, h.Height - py)) - 4; float f = Smooth(0, 0.9f, d); if (f <= 0) continue;
+                int i = (y * Width + x) * 4; Cells[i] += 0.26f * f; Cells[i + 1] += 0.165f * f; Cells[i + 2] += 0.105f * f;
+            }
             foreach (var p in plan.Pieces)
             {
                 var k = kit[p.Name]; double a = p.Turn * Math.PI / 2; float c = (float)Math.Cos(a), s = (float)Math.Sin(a);
@@ -47,7 +53,7 @@ namespace RaccoonRush.Core
             for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++)
             {
                 float px = X(x), py = X(y), dx = px - lx, dy = py - ly, d2 = dx * dx + dy * dy; if (d2 > Reach * Reach) continue;
-                float f = l.Power * 0.62f * (1 - Smooth(Reach * 0.45f, Reach, (float)Math.Sqrt(d2))) / (1 + d2 / (up * up)); if (f < 0.004f) continue;
+                float f = l.Power * 1.05f * (1 - Smooth(Reach * 0.45f, Reach, (float)Math.Sqrt(d2))) / (1 + d2 / (up * up)); if (f < 0.004f) continue;
                 f *= Open(plan, lx, ly, px, py); int i = (y * Width + x) * 4; Cells[i] += f * l.Color.X; Cells[i + 1] += f * l.Color.Y; Cells[i + 2] += f * l.Color.Z;
             }
         }

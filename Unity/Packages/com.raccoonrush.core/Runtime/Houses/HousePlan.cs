@@ -107,11 +107,19 @@ namespace RaccoonRush.Core
                 if (Fits(x, y, 2, 2)) fw = fh = 2; else if (Fits(x, y, 3, 1)) fw = 3; else if (Fits(x, y, 1, 3)) fh = 3; else if (Fits(x, y, 2, 1)) fw = 2; else if (Fits(x, y, 1, 2)) fh = 2;
                 for (int b = 0; b < fh; b++) for (int a = 0; a < fw; a++) _used[(y + b) * w + x + a] = true;
                 int size = fw * fh == 4 ? 3 : Math.Max(fw, fh) - 1; float cx = x + fw / 2f, cy = y + fh / 2f; string name = Pick(room, size);
-                int turn = fh > fw ? cx < House.Bed.X ? 1 : 3 : 0; Add(name, cx, cy, turn);
+                int turn = Facing(x, y, fw, fh); Add(name, cx, cy, turn);
                 if (size == 3) Rug(cx, cy, room == Room.Living || room == Room.Bedroom ? "rug_round" : room == Room.Play ? "rug_star" : "", 1, 1, room);
-                else if (name.StartsWith("sofa") && turn == 0) Rug(cx, cy + 1.2f, "rug_rect", 1.5f, 1.3f, room);
+                else if (name.StartsWith("sofa") && turn % 2 == 0) Rug(cx, cy + (turn == 0 ? 1.2f : -1.2f), "rug_rect", 1.5f, 1.3f, room);
                 else if (name == "tub") Rug(cx, cy + 0.95f, "mat", 0.6f, 0.4f, room);
             }
+        }
+
+        /// <summary>Furniture has its back to the wall it stands against. Otherwise it faces the camera, or the bed.</summary>
+        int Facing(int x, int y, int w, int h)
+        {
+            bool W(int a, int b) => House.Tile(a, b) == '#';
+            if (w >= h && W(x, y - 1)) return 0; if (w <= h && W(x - 1, y)) return 1; if (w <= h && W(x + w, y)) return 3; if (w >= h && W(x, y + h)) return 2;
+            return h > w ? x + w / 2f < House.Bed.X ? 1 : 3 : 0;
         }
 
         bool Free(int x, int y) => House.Tile(x, y) == 'F' && !_used[y * House.Width + x];
