@@ -65,10 +65,10 @@ namespace RaccoonRush.Core
                 bool clear = true;
                 for (int y = fy - 1; y <= fy + fh; y++)
                     for (int x = fx - 1; x <= fx + fw; x++)
-                        clear &= y >= h || x >= w || q[y][x] == '.';
+                        clear &= y >= h || x >= w || q[y][x] == '.' || q[y][x] == 'D';
                 if (!clear) continue;
                 for (int y = fy; y < Math.Min(h, fy + fh); y++)
-                    for (int x = fx; x < Math.Min(w, fx + fw); x++) q[y][x] = '#';
+                    for (int x = fx; x < Math.Min(w, fx + fw); x++) q[y][x] = 'F';
             }
 
             // The bed is always in the middle, with room to run around it.
@@ -83,7 +83,7 @@ namespace RaccoonRush.Core
             for (int i = 0; i < size; i++)
             {
                 int dx = horizontal ? x + i : x, dy = horizontal ? y : y + i;
-                if (dy > Wall - 1 && dx > Wall - 1 && dy < q.Length && dx < q[0].Length && !(dx == Wall && dy == Wall)) q[dy][dx] = '.';
+                if (dy > Wall - 1 && dx > Wall - 1 && dy < q.Length && dx < q[0].Length && !(dx == Wall && dy == Wall) && q[dy][dx] == '#') q[dy][dx] = 'D';
             }
         }
 

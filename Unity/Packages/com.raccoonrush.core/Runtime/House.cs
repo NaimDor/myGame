@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace RaccoonRush.Core
 {
-    /// <summary>House layout on a 1 m grid: '#' wall or furniture, '.' floor, 'C' trash can, 'B' bed.</summary>
+    /// <summary>House layout on a 1 m grid: '#' wall, 'F' furniture, '.' floor, 'D' doorway, 'C' trash can, 'B' bed.</summary>
     public sealed class House
     {
         // Mirrored both ways on purpose: every corner must be equally good.
@@ -15,17 +15,17 @@ namespace RaccoonRush.Core
             "#............................#",
             "#...####..##########..####...#",
             "#...#.......#....#.......#...#",
-            "#...#..##...#....#...##..#...#",
-            "#...#..##............##..#...#",
+            "#...#..FF...#....#...FF..#...#",
+            "#...#..FF............FF..#...#",
             "#...#.......#....#.......#...#",
             "#.......#####....#####.......#",
             "#...#....................#...#",
-            "#...#......#..BB..#......#...#",
+            "#...#......F..BB..F......#...#",
             "#...#....................#...#",
             "#.......#####....#####.......#",
             "#...#.......#....#.......#...#",
-            "#...#..##............##..#...#",
-            "#...#..##...#....#...##..#...#",
+            "#...#..FF............FF..#...#",
+            "#...#..FF...#....#...FF..#...#",
             "#...#.......#....#.......#...#",
             "#...####..##########..####...#",
             "#............................#",
@@ -38,13 +38,13 @@ namespace RaccoonRush.Core
         public readonly List<Vec2> Cans = new List<Vec2>();
         public readonly List<Vec2> IndoorFloor = new List<Vec2>();
         public readonly Vec2 Bed = Vec2.Zero;
-        readonly bool[] _solid;
+        readonly bool[] _solid; readonly char[] _map;
         readonly Dictionary<int, int[]> _fields = new Dictionary<int, int[]>();
 
         public House(string[] map)
         {
             Height = map.Length; Width = map[0].Length;
-            _solid = new bool[Width * Height];
+            _solid = new bool[Width * Height]; _map = new char[Width * Height];
             int beds = 0;
             for (int y = 0; y < Height; y++)
             {
@@ -52,12 +52,12 @@ namespace RaccoonRush.Core
                 for (int x = 0; x < Width; x++)
                 {
                     char c = map[y][x];
-                    _solid[y * Width + x] = c == '#';
+                    _map[y * Width + x] = c; _solid[y * Width + x] = c == '#' || c == 'F';
                     var centre = new Vec2(x + 0.5f, y + 0.5f);
                     if (c == 'C') Cans.Add(centre);
                     if (c == 'B') { Bed += centre; beds++; }
                     // The outer 4 tiles are the garden.
-                    if (c == '.' && x > 4 && x < Width - 5 && y > 4 && y < Height - 5) IndoorFloor.Add(centre);
+                    if ((c == '.' || c == 'D') && x > 4 && x < Width - 5 && y > 4 && y < Height - 5) IndoorFloor.Add(centre);
                 }
             }
             Bed *= 1f / Math.Max(1, beds);
@@ -65,6 +65,9 @@ namespace RaccoonRush.Core
 
         public bool Solid(int x, int y) => x < 0 || y < 0 || x >= Width || y >= Height || _solid[y * Width + x];
         public bool Solid(Vec2 p) => Solid((int)Math.Floor(p.X), (int)Math.Floor(p.Y));
+
+        /// <summary>What the map says about a tile; '#' outside it.</summary>
+        public char Tile(int x, int y) => x < 0 || y < 0 || x >= Width || y >= Height ? '#' : _map[y * Width + x];
 
         /// <summary>Outside the house walls.</summary>
         public bool Garden(Vec2 p) => p.X < 4 || p.Y < 4 || p.X >= Width - 4 || p.Y >= Height - 4;

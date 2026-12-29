@@ -136,10 +136,10 @@ namespace RaccoonRush.Game
                 case Screens.Settings: SettingsScreen(cx); break;
                 case Screens.Wardrobe: WardrobeScreen(cx); break;
                 case Screens.Countdown:
-                    Hud(); Label(cx, 45, 24, Mathf.CeilToInt(_count).ToString(), Color.white);
+                    if (_photo) break; Hud(); Label(cx, 45, 24, Mathf.CeilToInt(_count).ToString(), Color.white);
                     Label(cx, 68, 9, TwistNames[(int)_match.Twist], new Color(1f, 0.82f, 0.25f)); Label(cx, 78, 4.5f, TwistHints[(int)_match.Twist], Color.white);
                     break;
-                case Screens.Playing: Hud(); Touch(); break;
+                case Screens.Playing: if (_photo) break; Hud(); Touch(); break;
                 case Screens.Results: Results(cx); break;
             }
             if (_fps.ShowCounter) Label(Screen.safeArea.xMax - 12 * U, 5, 3.6f, _fps.Measured + " fps", new Color(0.6f, 1f, 0.6f));
@@ -149,7 +149,7 @@ namespace RaccoonRush.Game
 
         void Hud()
         {
-            if (_match.Players[Me].Splat > 0) Splat();
+            if (_match.Human.Awake) Danger(); if (_match.Players[Me].Splat > 0) Splat();
             Rect safe = Screen.safeArea; float cx = Screen.width / 2f; int left = Mathf.CeilToInt(_match.Rules.MatchLength - _match.Time);
             Label(cx, 6, 7, $"{left / 60}:{left % 60:00}", left <= 30 ? new Color(1f, 0.45f, 0.35f) : Color.white);
             float w = 60 * U, n = _match.Noise / _match.Rules.WakeAt;
@@ -164,6 +164,16 @@ namespace RaccoonRush.Game
             var me = _match.Players[Me];
             if (me.CarriedValue > 0) Label(cx, 92, 5, $"Carrying {me.CarriedValue}", new Color(1f, 0.85f, 0.3f));
             if (_bannerLeft > 0) Label(cx, 30, 8, _banner, Color.white);
+        }
+
+        /// <summary>When the human is up but out of view, a red mark at the edge of the screen shows which way they are.</summary>
+        void Danger()
+        {
+            Vector2 p = _view.HumanOnScreen(); if (p.x > 0.02f && p.x < 0.98f && p.y > 0 && p.y < 1) return;
+            Vector2 way = new Vector2((p.x - 0.5f) * Screen.width, (0.5f - p.y) * Screen.height); Rect safe = Screen.safeArea; float hx = safe.width / 2 - 9 * U, hy = Screen.height / 2f - 20 * U;
+            way *= Mathf.Min(hx / Mathf.Max(1, Mathf.Abs(way.x)), hy / Mathf.Max(1, Mathf.Abs(way.y))); float near = 1 - Mathf.Clamp01((Vec2.Distance(_match.Human.Pos, _match.Players[Me].Pos) - 5) / 15);
+            float size = (4.5f + 2.5f * near) * U * (1 + 0.10f * Mathf.Sin(Time.time * (8 + 8 * near))); Vector2 at = safe.center + way; at.y = Screen.height / 2f + way.y;
+            Disc(at, size * 1.25f, new Color(1, 1, 1, 0.9f), ""); Disc(at, size, new Color(0.92f, 0.16f, 0.14f, 1), "!");
         }
 
         /// <summary>Tomato over the middle of the screen, sliding down. The buttons stay visible.</summary>
