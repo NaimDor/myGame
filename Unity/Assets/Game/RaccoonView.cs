@@ -7,7 +7,7 @@ namespace RaccoonRush.Game
     /// <summary>One raccoon on screen: the skinned model, moved by RaccoonRig, and whatever it wears.</summary>
     public sealed class RaccoonView
     {
-        public const float Size = 0.75f;   // model metres to game metres
+        public const float Size = 0.92f;   // model metres to game metres
         static readonly RaccoonModel[] Models = new RaccoonModel[RaccoonModel.All.Length]; static readonly Mesh[] Meshes = new Mesh[RaccoonModel.All.Length]; static readonly Material[] Paints = new Material[RaccoonModel.All.Length];
         static Mesh _star, _ring;
 

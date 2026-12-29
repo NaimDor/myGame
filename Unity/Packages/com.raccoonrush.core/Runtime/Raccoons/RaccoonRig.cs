@@ -6,7 +6,7 @@ namespace RaccoonRush.Core
     public struct RaccoonState
     {
         public float Speed, Turning; public int Load;
-        public float StunLeft; public bool Dashing, Stuck, Splatted, Scared, Winner, Loser;
+        public float StunLeft; public bool Dashing, Stuck, Splatted, Scared, Winner, Loser, Upright;
     }
 
     /// <summary>
@@ -86,7 +86,7 @@ namespace RaccoonRush.Core
             _speed = Mix(_speed, s.Speed, 1 - (float)Math.Exp(-14 * dt)); _lean = Mix(_lean, Math.Max(-1, Math.Min(1, s.Turning * 0.12f)), 1 - (float)Math.Exp(-9 * dt)); _dash = Toward(_dash, s.Dashing ? 1 : 0, dt * 9);
             int doing = stunned ? 1 : s.Winner ? 2 : s.Loser ? 3 : s.Stuck ? 4 : 0; if (doing != _doing || _cut) { _from.Mix(_shown, _shown, 0); _fade = _started ? 0 : 9; } _doing = doing; _cut = false; _fade += dt;
             _still = _speed < 0.25f ? _still + dt : 0; bool party = s.Winner || s.Loser;
-            bool two = s.Load > 0 || stunned || party || s.Stuck || _throw < 0.42f || _hop < 0.5f || _still > 1.2f;
+            bool two = s.Load > 0 || stunned || party || s.Stuck || s.Upright || _throw < 0.42f || _hop < 0.5f || _still > 1.2f;
             _upright = Toward(_upright, two ? 1 : 0, dt / (stunned ? 0.08f : _throw < 0.42f ? 0.10f : 0.22f)); float up = Ease(_upright);
 
             // Steps follow the ground, up to a pace the eye can still read.

@@ -27,13 +27,13 @@ namespace RaccoonRush.Game
             foreach (var p in m.Players)
             {
                 var a = new Actor { Raccoon = new RaccoonView(_root, cast[p.Id], outfits[p.Id], (uint)p.Id + 1) }; a.From = a.To = World(p.Pos); a.Go = a.Raccoon.Root.gameObject; _players.Add(a);
-                a.Ring = RaccoonView.Ring(_root, Art.PlayerColors[p.Id], p.Id == me ? 0.62f : 0.48f).transform;
+                a.Ring = RaccoonView.Ring(_root, Art.PlayerColors[p.Id], p.Id == me ? 0.66f : 0.52f).transform;
                 Art.Part(PrimitiveType.Cylinder, _root, World(p.Can) + Vector3.up * 0.45f, new Vector3(0.9f, 0.45f, 0.9f), Art.PlayerColors[p.Id]);
                 Art.Part(PrimitiveType.Cylinder, _root, World(p.Can) + Vector3.up * 0.015f, new Vector3(2.6f, 0.01f, 2.6f), Color.Lerp(Art.PlayerColors[p.Id], Color.black, 0.45f));
             }
             _human = new Actor { Go = Art.Human(_root) }; _human.From = _human.To = World(m.Human.Pos);
             if (m.Dog != null) { _dog = new Actor { Go = Art.Dog(_root) }; _dog.From = _dog.To = World(m.Dog.Pos); }
-            _dark = m.Twist == Twist.PowerCut; _light.intensity = _dark ? 0.10f : 1.15f;
+            _dark = m.Twist == Twist.PowerCut; _light.intensity = _dark ? 0.08f : 1.05f;
             RenderSettings.ambientLight = _dark ? new Color(0.09f, 0.10f, 0.20f) : new Color(0.42f, 0.44f, 0.58f);
             if (_dark)
             {
@@ -165,7 +165,7 @@ namespace RaccoonRush.Game
 
         GameObject Thing(object key) { _seen.Add(key); return _things.TryGetValue(key, out var g) ? g : null; }
         // The winner gets the last shot.
-        Vector3 CameraGoal() => _m.Over ? _players[_m.Ranking()[0]].To + new Vector3(0, 4.2f, -4.6f) : _players[_me].To + new Vector3(0, 13.5f, -8.2f);
+        Vector3 CameraGoal() => _m.Over ? _players[_m.Ranking()[0]].To + new Vector3(1.35f, 4.2f, -4.3f) : _players[_me].To + new Vector3(0, 11.2f, -6.8f);
 
         void DrawRaccoon(Raccoon p, Actor a, float blend, float dt)
         {

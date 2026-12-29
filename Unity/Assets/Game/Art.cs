@@ -47,8 +47,8 @@ namespace RaccoonRush.Game
                     break;
                 case "nightcap": Part(Tin, t, new Vector3(0, 1.66f, 0), new Vector3(0.70f, 0.06f, 0.68f), Color.white); break;
                 case "shades": foreach (int s in new[] { -1, 1 }) Part(Ball, t, new Vector3(0.20f * s, 1.31f, 0.50f), new Vector3(0.32f, 0.26f, 0.08f), Dark); Part(Box, t, new Vector3(0, 1.34f, 0.52f), new Vector3(0.14f, 0.04f, 0.04f), Dark); break;
-                case "monocle": Part(Ball, t, new Vector3(0.20f, 1.31f, 0.50f), new Vector3(0.30f, 0.30f, 0.05f), gold); break;
-                case "bandana": Part(Tin, t, new Vector3(0, 1.50f, 0.05f), new Vector3(1.02f, 0.05f, 0.86f), Hex("d62839")); break;
+                case "monocle": for (int i = 0; i < 18; i++) { float a = i * 0.349f; Part(Ball, t, new Vector3(0.20f + Mathf.Cos(a) * 0.145f, 1.31f + Mathf.Sin(a) * 0.145f, 0.49f), Vector3.one * 0.055f, gold); } break;
+                case "bandana": Part(Tin, t, new Vector3(0, 1.50f, 0.05f), new Vector3(1.02f, 0.075f, 0.86f), Hex("d62839")); break;
                 case "scarf": Part(Tin, t, new Vector3(0, 0.98f, 0.02f), new Vector3(0.78f, 0.08f, 0.74f), Hex("e63946")); break;
                 case "bell": Part(Tin, t, new Vector3(0, 0.96f, 0.02f), new Vector3(0.76f, 0.03f, 0.72f), Hex("d62839")); break;
                 case "chain": Part(Tin, t, new Vector3(0, 0.95f, 0.02f), new Vector3(0.77f, 0.03f, 0.74f), gold); break;

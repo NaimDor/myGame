@@ -20,7 +20,8 @@ public static class BuildScript
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Scene, true) };
         PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { AssetDatabase.LoadAssetAtPath<Texture2D>(Icon) }, IconKind.Any);
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
-        PlayerSettings.bundleVersion = "0.1.0";
+        PlayerSettings.colorSpace = ColorSpace.Linear;   // light adds up as in real life, so colours stay rich instead of washing out
+        PlayerSettings.bundleVersion = "0.2.0";
         AssetDatabase.SaveAssets();
     }
 

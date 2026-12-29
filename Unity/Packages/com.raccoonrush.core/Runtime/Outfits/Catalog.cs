@@ -75,7 +75,7 @@ namespace RaccoonRush.Core
             switch (i.Slot)
             {
                 case Slot.Head: from = V(0, 1.66f, 0.02f); scale = 0.80f; return;
-                case Slot.Face: from = i.Id == "bandana" ? V(0, 1.36f, 0.47f) : V(0, 1.31f, 0.50f); scale = i.Id == "bandana" ? 0.95f : 1; return;
+                case Slot.Face: from = i.Id == "bandana" ? V(0, 1.36f, 0.47f) : V(0, 1.31f, 0.50f); scale = i.Id == "bandana" ? 1.08f : 1; return;
                 case Slot.Neck: from = V(0, 0.97f, 0.02f); scale = 0.42f; return;
                 case Slot.Back: from = i.Id == "balloon" ? V(0.12f, 0.80f, -0.38f) : V(0, 0.98f, -0.38f); scale = i.Id == "balloon" ? 0.80f : 0.55f; return;
                 default: from = i.Id == "ribbon" ? V(0.16f, 0.72f, -0.98f) : i.Id == "lantern" ? V(0.12f, 1.22f, -0.96f) : V(0.10f, 0.45f, -0.70f); scale = 0.65f; return;

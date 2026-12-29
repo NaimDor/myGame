@@ -121,7 +121,7 @@ namespace RaccoonRush.Game
             {
                 case Screens.Menu:
                     float bx = cx + 38 * U;   // buttons on the right, your raccoon on the left
-                    Label(bx, 14, 12, "RACCOON RUSH", new Color(1f, 0.82f, 0.25f)); Label(bx, 25, 4, "Grab loot. Bank it at your can. Don't wake the human.", Color.white);
+                    Label(bx, 14, 10, "RACCOON RUSH", new Color(1f, 0.82f, 0.25f)); Label(bx, 25, 3.6f, "Grab loot, bank it, don't wake the human.", Color.white);
                     if (Press(bx, 39, "PLAY", 64, 16)) { _daily = NoDaily; Begin(); }
                     if (Press(bx, 57, "DAILY HOUSE", 64)) { _daily = Today; Begin(); }
                     int todays = PlayerPrefs.GetInt(DailyKey(Today), 0); var wait = DailyHouse.UntilNext(System.DateTime.UtcNow);
@@ -213,7 +213,7 @@ namespace RaccoonRush.Game
                 if (i == _who) Box(new Rect(x - 23 * U, (y - 7.6f) * U, 46 * U, 15.2f * U), Color.white);
                 if (Press(x, y, RaccoonModel.Names[i], 44, 13, Color.Lerp(c, Color.black, i == _who ? 0.05f : 0.35f)) && i != _who) { _who = i; PlayerPrefs.SetInt("raccoon", i); PlayerPrefs.Save(); Dress(); }
             }
-            Label(bx, 75, 4.2f, About[_who], Color.white); if (Press(bx, 89, "BACK", 40, 12)) _screen = Screens.Menu;
+            Label(bx, 75, 3.7f, About[_who], Color.white); if (Press(bx, 89, "BACK", 40, 12)) _screen = Screens.Menu;
         }
 
         void Dress() => _stage.Dress(_who, _wardrobe.Outfit.ToArray());
@@ -251,7 +251,7 @@ namespace RaccoonRush.Game
 
         void Results(float cx)
         {
-            Box(new Rect(0, 0, Screen.width, Screen.height), new Color(0.05f, 0.06f, 0.15f, 0.35f));
+            Box(new Rect(0, 0, Screen.width, Screen.height), new Color(0.05f, 0.06f, 0.15f, 0.30f)); cx += 30 * U;   // the winner dances on the left
             int[] rank = _match.Ranking(); int mine = System.Array.IndexOf(rank, Me), score = _match.Players[Me].Banked;
             Label(cx, 12, 10, mine == 0 ? "YOU WIN!" : "You came " + new[] { "1st", "2nd", "3rd", "4th" }[mine], new Color(1f, 0.82f, 0.25f));
             // Always name the nearest rival: that gap is the reason to play again.

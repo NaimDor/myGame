@@ -3,7 +3,7 @@
 using System; using System.Collections.Generic; using System.IO; using System.Linq; using RaccoonRush.Core;
 
 var rig = new RaccoonRig(new RaccoonModel(File.ReadAllBytes(args[0])), 3); string move = args[1]; int fps = args.Length > 3 ? int.Parse(args[3]) : 24;
-const float size = 0.75f;   // as in RaccoonView
+const float size = 0.92f;   // as in RaccoonView
 // Each move: how long, and what the raccoon is doing at time t (real speed in metres per second).
 var moves = new Dictionary<string, (float, Func<float, RaccoonState>, Action<float, float>)>
 {
