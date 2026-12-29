@@ -18,6 +18,7 @@ namespace RaccoonRush.Game
         readonly List<Puff> _puffs = new List<Puff>();
         readonly Light _light, _torch; readonly bool _dark; readonly HouseView _house; float _shake; Vector3 _camPos, _lead;
 
+        public const float Pitch = 54;   // how far the camera looks down
         /// <summary>For test pictures: look here instead of at the player, this many times further away.</summary>
         public Vector3? Watch; public float Away = 1;
         public HousePlan Plan { get; }
@@ -142,7 +143,7 @@ namespace RaccoonRush.Game
 
             Vector3 step = _players[_me].To - _players[_me].From; _lead = Vector3.Lerp(_lead, step.magnitude > 0.05f ? step.normalized * 1.3f : Vector3.zero, 1 - Mathf.Exp(-2.5f * dt));
             _camPos = Watch != null ? Watch.Value + new Vector3(0, 7.7f, -5.5f) * Away : Vector3.Lerp(_camPos, CameraGoal(), 1 - Mathf.Exp(-7 * dt)); _shake = Mathf.Max(0, _shake - dt);
-            _cam.transform.position = _camPos + Random.insideUnitSphere * (_shake * 0.35f); _cam.transform.rotation = Quaternion.Euler(54, 0, 0);
+            _cam.transform.position = _camPos + Random.insideUnitSphere * (_shake * 0.35f); _cam.transform.rotation = Quaternion.Euler(Pitch, 0, 0);
             Color mood = _m.Human.Awake ? new Color(1f, 0.62f, 0.52f) : new Color(0.72f, 0.82f, 1f);
             _light.color = Color.Lerp(_light.color, mood, 4 * dt);
         }
@@ -169,8 +170,8 @@ namespace RaccoonRush.Game
             a.StackCount = p.Carried.Count; a.Stack = new GameObject("Stack"); a.Stack.transform.SetParent(a.Raccoon.Paws, false);
             for (int i = 0; i < p.Carried.Count; i++)
             {
-                var g = Art.Loot(a.Stack.transform, p.Carried[i]); g.transform.localScale = Vector3.one * 0.85f;
-                g.transform.localPosition = new Vector3(0.03f * (i % 2 * 2 - 1), i * 0.31f - 0.05f, 0); g.transform.localRotation = Quaternion.Euler(0, i * 37, 0);
+                var g = Art.Loot(a.Stack.transform, p.Carried[i]); g.transform.localScale = Vector3.one * 0.75f;
+                g.transform.localPosition = new Vector3(0.03f * (i % 2 * 2 - 1), i * 0.28f - 0.05f, 0); g.transform.localRotation = Quaternion.Euler(0, i * 37, 0);
             }
         }
 

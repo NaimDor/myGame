@@ -17,7 +17,12 @@ namespace RaccoonRush.Core
         {
             var h = plan.House; Width = (h.Width + Margin * 2) * PerMeter; Height = (h.Height + Margin * 2) * PerMeter; Cells = new float[Width * Height * 4];
             for (int i = 3; i < Cells.Length; i += 4) Cells[i] = 1;
-            for (int y = 0; y < h.Height; y++) for (int x = 0; x < h.Width; x++) if (plan.Wall(x, y) || plan.Border(x, y)) Shadow(x + 0.5f, y + 0.5f, 0.5f, 0.5f, 0.02f, 0.22f, 0.62f);
+            for (int y = 0; y < h.Height; y++) for (int x = 0; x < h.Width; x++) if (plan.Wall(x, y) || plan.Border(x, y))
+                {
+                    // Up to the wall's face on the open sides, right to the edge where the wall goes on.
+                    float t = plan.Border(x, y) ? 0 : HousePlan.Inset, l = plan.Wall(x - 1, y) ? 0 : t, r = plan.Wall(x + 1, y) ? 0 : t, u = plan.Wall(x, y - 1) ? 0 : t, d = plan.Wall(x, y + 1) ? 0 : t;
+                    Shadow(x + 0.5f + (l - r) / 2, y + 0.5f + (u - d) / 2, 0.5f - (l + r) / 2, 0.5f - (u + d) / 2, 0.02f, 0.22f, 0.62f);
+                }
             // A little warm light everywhere indoors, so the house glows against the blue garden.
             for (int y = 0; y < Height; y++) for (int x = 0; x < Width; x++)
             {

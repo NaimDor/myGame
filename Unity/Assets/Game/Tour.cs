@@ -37,9 +37,9 @@ namespace RaccoonRush.Game
             for (int i = 0; i < Catalog.All.Length; i++) { _stage.Dress(i % RaccoonModel.All.Length, new[] { Catalog.All[i] }); yield return new WaitForSeconds(1.2f); yield return Shot("03-" + Catalog.All[i].Id); }
             // Two random houses: the whole of each from above, then every room as the player sees it.
             _who = 0; Dress(); _autoplay = _photo = true;
-            for (int day = 1; day <= 2; day++)
+            for (int day = 1, done = 0; done < 2; day++)
             {
-                _daily = day; Begin(); _count = 99; var plan = _view.Plan; var h = plan.House; _view.Watch = new Vector3(h.Width / 2f, 0, -h.Height / 2f); _view.Away = 3.1f; yield return new WaitForSeconds(0.3f); yield return Shot($"07-house{day}-all"); _view.Away = 1;
+                _daily = day; Begin(); if (_match.Twist == Twist.PowerCut) continue; done++; _count = 99; var plan = _view.Plan; var h = plan.House; _view.Watch = new Vector3(h.Width / 2f, 0, -h.Height / 2f); _view.Away = 3.1f; yield return new WaitForSeconds(0.3f); yield return Shot($"07-house{day}-all"); _view.Away = 1;
                 for (int r = 1; r < plan.Rooms.Count && r <= 7; r++)
                 {
                     float x = 0, y = 0; int n = 0; for (int i = 0; i < plan.RoomOf.Length; i++) if (plan.RoomOf[i] == r) { x += i % h.Width + 0.5f; y += i / h.Width + 0.5f; n++; }

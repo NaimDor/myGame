@@ -77,7 +77,7 @@ def tube(pts,rad,col,seg=8,n=10,**k):
     P.add(V,N,[(a,c_,b) for a,b,c_ in T] if np.cross(V[1]-X[0],V[0]-X[0])@D[0]<0 else T,col,**k)
 def light(x,y,z,col,power): P.lights.append((x,y,z,*[(c/255)**2.2 for c in rgb(col)],power))
 def shade(at,s=1,col='glow',power=1.):       # a table lamp
-    x,y,z=at; cyl((x,y,z),.10*s,.03*s,'cream',g=.6); cyl((x,y,z+.03*s),.035*s,.16*s,'cream',g=.6); lathe([(.19*s,.16*s),(.12*s,.42*s),(.12*s,.42*s),(0,.42*s)],'ffc873',at,e=.62); light(x,y,z+.3*s,'ffb45e',power)
+    x,y,z=at; cyl((x,y,z),.10*s,.03*s,'cream',g=.6); cyl((x,y,z+.03*s),.035*s,.16*s,'cream',g=.6); lathe([(.19*s,.16*s),(.12*s,.42*s),(.12*s,.42*s),(0,.42*s)],'ffd9a0',at,e=.80); light(x,y,z+.3*s,'ffb45e',power)
 def pot(at,s=1,col='cream',n=9,leaf='leaf',tall=1.):
     x,y,z=at; lathe([(0,0),(.15*s,0),(.21*s,.30*s),(.23*s,.30*s),(.23*s,.36*s),(.19*s,.36*s),(.18*s,.32*s),(0,.32*s)],col,at,g=.5,cols=[col]*6+['5a3a2a']*2)
     for i in range(n):
@@ -281,7 +281,7 @@ def _(): frame(.44,.54,.64,'wood'); box((0,-.06,.64),(.33,.02,.43),'coral',.004,
 @piece('clock')
 def _(): lathe([(0,0),(.20,0),(.22,.03),(.20,.06),(.18,.045),(.18,.045),(0,.045)],'gold',(0,0,.66),(math.pi/2,0,0),seg=24,g=.8,cols=['gold']*5+['white']*2); box((0,-.055,.71),(.022,.01,.11),'dark',.003,n=1); box((.04,-.055,.66),(.09,.01,.022),'dark',.003,n=1)
 @piece('sconce')
-def _(): box((0,-.03,.56),(.12,.06,.22),'gold',.025,g=.8); lathe([(.085,0),(.13,.20),(.13,.20),(.09,.20)],'ffc873',(0,-.13,.60),e=.72,seg=16); cyl((0,-.13,.57),.03,.05,'gold',seg=10); light(0,-.35,.8,'ffb45e',1.15)
+def _(): box((0,-.03,.56),(.12,.06,.22),'gold',.025,g=.8); lathe([(.085,0),(.13,.18),(.12,.20),(0,.215)],'ffdca4',(0,-.13,.60),e=.80,seg=16); cyl((0,-.13,.57),.03,.05,'gold',seg=10); light(0,-.35,.8,'ffb45e',1.15)
 @piece('mirror')
 def _(): lathe([(0,0),(.24,0),(.26,.03),(.23,.05),(.23,.05),(0,.05)],'gold',(0,0,.64),(math.pi/2,0,0),seg=26,g=.8,scale=(1,1.1,1),cols=['gold']*4+['cfeaf7']*2)
 # ---------- garden
@@ -330,12 +330,14 @@ def _():
     lathe([(0,0),(1.3,0),(1.3,.012),(1.288,.020),(0,.020)],'cream',seg=64,g=0,scale=(1.5,1.14,1)); lathe([(0,0),(1.2,0),(1.2,.016),(1.19,.024),(0,.024)],'pink',seg=64,g=0,scale=(1.5,1.12,1))
 @piece('window_lit')
 def _():
-    box((0,-.02,.56),(1.30,.05,.62),'cream',.02,g=.4); box((0,-.045,.56),(1.14,.02,.48),'ffb95e',.005,e=.55,n=1); box((0,-.055,.56),(.05,.03,.50),'cream',.01,n=1); box((0,-.055,.56),(1.16,.03,.04),'cream',.01,n=1); box((0,-.10,.22),(1.36,.20,.14),'wood',.03)
+    box((0,-.02,.56),(1.30,.05,.62),'cream',.02,g=.4); box((0,-.045,.56),(1.14,.02,.48),'ffcb80',.005,e=.70,n=1); box((0,-.055,.56),(.05,.03,.50),'cream',.01,n=1); box((0,-.055,.56),(1.16,.03,.04),'cream',.01,n=1); box((0,-.10,.22),(1.36,.20,.14),'wood',.03)
     for i in range(7): ball((-.54+.18*i,-.11,.33+.02*(i%2)),(.10,.09,.09),'leaf' if i%2 else 'leaf2',seg=8,rings=6); ball((-.54+.18*i,-.16,.40),(.04,.04,.035),['pink','white','yellow'][i%3],seg=7,rings=5)
     light(0,-.5,.5,'ffb45e',.9)
 # ---------- walls, by quarter tiles: corner at the origin, going 0.5 in +x and +y. Outside is towards -x and -y.
+INSET=.15    # walls look slimmer than the metre they block; HousePlan.Inset has the same number
 def wallset(tag,prof,top):
     """prof: (depth into the wall, height, colour, gloss) from the floor up. A repeated height or depth makes an edge."""
+    prof=[(d+INSET,*r) for d,*r in prof]
     def ribs(path,flip=False):     # path(d) gives points and outward normals along the wall for a given depth
         for (d0,z0,c0,g0),(d1,z1,c1,g1) in zip(prof,prof[1:]):
             A,na=path(d0); B,nb=path(d1); s=np.array([z1-z0,d0-d1]); l=np.hypot(*s)
@@ -348,7 +350,7 @@ def wallset(tag,prof,top):
             f=np.cross(np.array(V[1])-V[0],np.array(V[m+1])-V[0]); f=f if np.linalg.norm(f)>1e-9 else np.cross(np.array(V[m+1])-V[0],np.array(V[m])-V[0])
             if f@N[0]<0: T=[(a,c,b) for a,b,c in T]
             P.add(V,N,T,c1,g1)
-    dl,zt=prof[-1][0],prof[-1][1]; R=.16
+    dl,zt=prof[-1][0],prof[-1][1]; R=.34
     def topfan(poly):
         V=[(x,y,zt) for x,y in poly]; T=[(0,i,i+1) for i in range(1,len(V)-1)]; a=np.cross(np.array(V[1])-V[0],np.array(V[2])-V[0])[2]
         P.add(V,[(0,0,1)]*len(V),T if a>0 else [(x,z,y) for x,y,z in T],top,0)
@@ -380,7 +382,7 @@ def floors(n=1024):
     def boards(cols,W,L,g):
         i=np.floor(x/W); off=hsh(i,1)*L; j=np.floor(np.mod(y+off,4)/L); u=np.mod(x,W); v=np.mod(np.mod(y+off,4),L); d=np.minimum(np.minimum(u,W-u),np.minimum(v,L-v)+.004); t=hsh(i,j,3)
         grain=np.sin((x*9+.5*np.sin(math.tau*y/4*2+i*1.7))*6+i*2.1)*.5+np.sin(x*150+i+np.sin(math.tau*y/4+i)*3)*.35; c=cols[0]+(cols[1]-cols[0])*t[...,None]; return slab(d,c*(1+.022*grain[...,None]),'4a2b22',g)
-    png('living',boards((rgb('c08055'),rgb('a4643f')),.5,2.,.42))
+    png('bedroom',boards((rgb('c08055'),rgb('a4643f')),.5,2.,.42))
     def tiles(W,pick,gap,g,r=.05):
         i,j=np.floor(x/W),np.floor(y/W); u,v=np.abs(np.mod(x,W)-W/2),np.abs(np.mod(y,W)-W/2); q=np.hypot(np.maximum(u-(W/2-r),0),np.maximum(v-(W/2-r),0)); d=np.where((u>W/2-r)&(v>W/2-r),r-q,W/2-np.maximum(u,v)); return slab(d,pick(i,j)*(1+.03*(hsh(i,j,5)-.5))[...,None],gap,g)
     two=lambda a,b:lambda i,j:np.where(((i+j)%2)[...,None]<.5,rgb(a),rgb(b))
@@ -390,7 +392,7 @@ def floors(n=1024):
     W=.25; a,b=np.floor(x/W).astype(int),np.floor(y/W).astype(int); k=(a-b)%4; hz=k<2; u,v=np.mod(x,W),np.mod(y,W)      # herringbone, blocks of one by two
     along=np.where(hz,np.where(k==0,u,u+W),np.where(k==3,v,v+W)); acr=np.where(hz,v,u); d=np.minimum(np.minimum(acr,W-acr),np.minimum(along,2*W-along)); ia=np.where(hz,a-(k==1),a); ib=np.where(hz,b,b-(k==2)); t=hsh(ia%16,ib%16,9)
     c=rgb('9a6238')+(rgb('74452b')-rgb('9a6238'))*t[...,None]; png('study',slab(d,c*(1+.02*np.sin(acr*160+t*9))[...,None],'38211a',.50,.007,.022))
-    dia=np.abs(np.mod(x+y,1)-.5)+np.abs(np.mod(x-y,1)-.5); c=rgb('8c7ba3')*(1+.035*wave(9,1)[...,None]); m=ss(.20,.16,dia)[...,None]; c=c*(1-m)+rgb('a594b8')*m; c=c*(1+.03*np.sin(x*math.tau*24)*np.sin(y*math.tau*24))[...,None]; png('bedroom',np.concatenate([c,np.zeros((n,n,1))],2))
+    dia=np.abs(np.mod(x+y,1)-.5)+np.abs(np.mod(x-y,1)-.5); c=rgb('b98560')*(1+.035*wave(9,1)[...,None]); m=ss(.20,.16,dia)[...,None]; c=c*(1-m)+rgb('d0a27c')*m; c=c*(1+.03*np.sin(x*math.tau*24)*np.sin(y*math.tau*24))[...,None]; png('living',np.concatenate([c,np.zeros((n,n,1))],2))
     s=ss(-.12,.12,np.sin(x*math.tau/2)); c=rgb('4c8c5c')*(1-s[...,None])+rgb('5a9d66')*s[...,None]; tuft=ss(.45,1.0,wave(20,3)); tuft2=ss(.5,1.1,wave(28,8)); c=c*(1+.05*wave(5,2)-.10*tuft+.10*tuft2)[...,None]; png('garden',np.concatenate([c,np.zeros((n,n,1))],2))
 # ---------- write
 def clean(V,N,K,T):

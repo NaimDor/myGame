@@ -8,7 +8,7 @@ namespace RaccoonRush.Game
     public sealed class HouseView
     {
         const int Block = 8;   // metres per mesh, so what is off screen is skipped
-        static HouseKit _kit; static Material _paint; static readonly Dictionary<Core.Room, Material> Floors = new Dictionary<Core.Room, Material>();
+        static HouseKit _kit; static Material _paint, _glow; static readonly Dictionary<Core.Room, Material> Floors = new Dictionary<Core.Room, Material>();
         static readonly int LightId = Shader.PropertyToID("_HouseLight"), RectId = Shader.PropertyToID("_HouseRect"), LampsId = Shader.PropertyToID("_HouseLamps");
 
         sealed class Bin { public readonly List<Vector3> V = new List<Vector3>(), N = new List<Vector3>(); public readonly List<Color32> C = new List<Color32>(); public readonly List<Vector2> S = new List<Vector2>(); public readonly List<int> T = new List<int>(); }
@@ -36,12 +36,12 @@ namespace RaccoonRush.Game
             _root = root; var h = plan.House; _bed = h.Bed; if (_kit == null) Load();
             foreach (var p in plan.Pieces) Put(p, plan, p.Player >= 0 ? (Color32)players[p.Player] : new Color32(255, 255, 255, 255));
             for (int y = 1; y < h.Height - 1; y++) for (int x = 1; x < h.Width - 1; x++) if (plan.Wall(x, y)) for (int k = 0; k < 4; k++) Corner(plan, x, y, k % 2 * 2 - 1, k / 2 * 2 - 1);
-            Floor(plan); foreach (var b in _bins.Values) Make("House", b, _paint, true); Shine(plan);
+            Floor(plan); foreach (var b in _bins.Values) Make("House", b, _paint, true); Halos(plan); Shine(plan);
         }
 
         static void Load()
         {
-            _kit = new HouseKit(Resources.Load<TextAsset>("House/House").bytes); _paint = new Material(Resources.Load<Shader>("House"));
+            _kit = new HouseKit(Resources.Load<TextAsset>("House/House").bytes); _paint = new Material(Resources.Load<Shader>("House")); _glow = new Material(Resources.Load<Shader>("Glow"));
             foreach (Core.Room r in System.Enum.GetValues(typeof(Core.Room)))
             {
                 var t = Resources.Load<Texture2D>("House/floor-" + r.ToString().ToLowerInvariant()); t.wrapMode = TextureWrapMode.Repeat; t.anisoLevel = 4;
@@ -126,6 +126,20 @@ namespace RaccoonRush.Game
             mesh.SetVertices(b.V); mesh.SetNormals(b.N); mesh.SetColors(b.C); mesh.SetUVs(0, b.S); mesh.SetTriangles(b.T, 0); mesh.UploadMeshData(true); _made.Add(mesh);
             var g = new GameObject(name); g.transform.SetParent(_root, false); g.AddComponent<MeshFilter>().sharedMesh = mesh; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = m;
             r.shadowCastingMode = shadows ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        /// <summary>A soft glow in front of every lamp, facing the match camera, which never turns.</summary>
+        void Halos(HousePlan plan)
+        {
+            var b = new Bin(); Quaternion face = Quaternion.Euler(MatchView.Pitch, 0, 0);
+            foreach (var p in plan.Pieces) foreach (var l in _kit[p.Name].Lights)
+            {
+                float a = p.Turn * Mathf.PI / 2, c = Mathf.Cos(a), s = Mathf.Sin(a), x = l.At.X * p.Size, z = l.At.Z * p.Size, r = 0.55f + 0.45f * l.Power; if (p.Name == "sconce") z += 0.2f;
+                Vector3 at = new Vector3(p.X + x * c - z * s, l.At.Y, -p.Y + x * s + z * c) - face * Vector3.forward * 0.45f; int i = b.V.Count; var col = new Color(l.Color.X, l.Color.Y, l.Color.Z).gamma;
+                foreach (var k in new[] { new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) }) { b.V.Add(at + face * new Vector3(k.x * 2 - 1, k.y * 2 - 1, 0) * r); b.N.Add(Vector3.up); b.S.Add(k); b.C.Add(col); }
+                b.T.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3 });
+            }
+            Make("Halos", b, _glow, false);
         }
 
         void Shine(HousePlan plan)

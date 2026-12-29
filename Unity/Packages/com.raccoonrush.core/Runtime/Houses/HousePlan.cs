@@ -19,6 +19,8 @@ namespace RaccoonRush.Core
         public readonly int[] RoomOf;
         /// <summary>Moonlight on the floor: windows in the wall behind (map metres, on the wall's face).</summary>
         public readonly List<Vec2> Moon = new List<Vec2>();
+        /// <summary>How far a wall's face stands back from the tile it blocks.</summary>
+        public const float Inset = 0.15f;
         readonly Rng _rng; readonly bool[] _used; readonly Dictionary<string, List<string>> _bags = new Dictionary<string, List<string>>();
 
         static readonly Dictionary<Room, string[]> Sets = new Dictionary<Room, string[]>
@@ -92,9 +94,9 @@ namespace RaccoonRush.Core
         {
             int w = House.Width; Add("bed", House.Bed.X, House.Bed.Y, 0);
             Rug(House.Bed.X, House.Bed.Y, "rug_bed", 2, 1, At((int)House.Bed.X, (int)House.Bed.Y));
-            // Joined-up furniture in a big open room gets one theme per group, so an open house still has a kitchen corner.
+            // Joined-up furniture in a big open room gets one theme per group, so an open house still has a reading corner and a play corner.
             var open = new bool[Rooms.Count]; var count = new int[Rooms.Count]; foreach (int r in RoomOf) if (r > 0) count[r]++; for (int i = 0; i < open.Length; i++) open[i] = count[i] > 130;
-            var themes = new List<Room> { Room.Living, Room.Kitchen, Room.Study, Room.Play }; Shuffle(themes); int next = 0; var group = new Dictionary<int, Room>();
+            var themes = new List<Room> { Room.Living, Room.Bedroom, Room.Study, Room.Play }; Shuffle(themes); int next = 0; var group = new Dictionary<int, Room>();
             for (int y = 0; y < House.Height; y++) for (int x = 0; x < w; x++)
             {
                 if (!Free(x, y)) continue; int start = y * w + x; Room room = Rooms[RoomOf[start]];
@@ -166,10 +168,10 @@ namespace RaccoonRush.Core
                 for (int y = 6; y < h - 6; y++)
                 {
                     int x = side == 0 ? 4 : w - 5, inX = side == 0 ? 5 : w - 6; if (!Wall(x, y) || !Wall(x, y + 1) || !Wall(x, y - 1) || House.Solid(inX, y) || House.Solid(inX, y + 1) || House.Solid(inX, y - 1)) continue;
-                    Pieces.Add(new Placed { Name = "window", X = side == 0 ? x + 1 : x, Y = y + 0.5f, Turn = side == 0 ? 1 : 3, Size = 1, Player = -1 }); y += 3;
+                    Pieces.Add(new Placed { Name = "window", X = side == 0 ? x + 1 - Inset : x + Inset, Y = y + 0.5f, Turn = side == 0 ? 1 : 3, Size = 1, Player = -1 }); y += 3;
                 }
         }
-        void Face(string name, float x, int y, Room room) => Add(name, x, y + 1, 0);
+        void Face(string name, float x, int y, Room room) => Add(name, x, y + 1 - Inset, 0);
 
         void Garden()
         {
@@ -196,6 +198,7 @@ namespace RaccoonRush.Core
                 float x = _rng.Range(1.1f, w - 1.1f), y = _rng.Range(1.1f, h - 1.1f); int kind = _rng.Range(small.Length); float turn = _rng.Range(0, 4f), size = _rng.Range(0.8f, 1.3f);
                 if (!House.Garden(new Vec2(x, y)) || !House.Garden(new Vec2(x + 0.2f, y + 0.2f)) || !House.Garden(new Vec2(x - 0.2f, y - 0.2f))) continue; bool clear = true;
                 foreach (var c in House.Cans) clear &= Vec2.Distance(c, new Vec2(x, y)) > 1.4f;
+                foreach (var p in Pieces) if (p.Name == "mat" || p.Name == "stone") clear &= Math.Abs(p.X - x) > 0.65f || Math.Abs(p.Y - y) > 0.65f;
                 if (clear) Add(small[kind], x, y, turn, size);
             }
         }
