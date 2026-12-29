@@ -22,7 +22,11 @@ namespace RaccoonRush.Game
             _tour = a[i + 1]; Directory.CreateDirectory(_tour); Application.runInBackground = true; StartCoroutine(Tour());
         }
 
-        IEnumerator Shot(string name) { yield return new WaitForEndOfFrame(); ScreenCapture.CaptureScreenshot(Path.Combine(_tour, name + ".png")); yield return null; yield return null; }
+        IEnumerator Shot(string name)
+        {
+            yield return new WaitForEndOfFrame(); var t = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
+            t.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0); File.WriteAllBytes(Path.Combine(_tour, name + ".png"), t.EncodeToPNG()); Destroy(t);
+        }
 
         IEnumerator Tour()
         {
