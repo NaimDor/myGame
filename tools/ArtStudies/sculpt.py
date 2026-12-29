@@ -1,6 +1,7 @@
 # Lighter raccoon designs: each is one continuous skin, sculpted from blended shapes, not separate parts.
 #   python sculpt.py -- toy OUT.png PERCENT SAMPLES DESIGN [voxel]     standing next to running
 #   python sculpt.py -- toy OUTDIR PERCENT SAMPLES gallop DESIGN [voxel] [frames]    looping run
+#   python sculpt.py -- toy OUT.png PERCENT SAMPLES hero DESIGN [voxel] [strands]  high quality still with fur, see hero.py
 #   python sculpt.py -- toy OUTDIR PERCENT SAMPLES clip CLIP [voxel] [frames]        one move from clips.py
 # Needs Python 3.11 with bpy 4.2, numpy and scikit-image.
 import os, sys, math
@@ -46,18 +47,19 @@ def head_parts(d,P):
     hw,hd,hh=d['head']; X=np.abs(P[...,0:1]); M=np.concatenate([X,P[...,1:]],-1); sn=d['snout']; sw=d['sw']
     h=ell(P,(0,.02,.03),(hw*.90,hd,hh)); h=smin(h,ell(M,(hw*.36,-.03,-.075),(hw*.50,hd*.76,hh*.62)),.12)
     ck=d['cheek']                                              # cheek ruff, three soft points
-    for y0,z0,l,dz,r in ((-.02,-.050,.165,-.050,.080),(.0,-.110,.085,-.070,.070),(.02,.015,.095,.000,.065)): h=smin(h,cone(M,(hw*.62,y0,z0),(hw*.66+l*(.55+.45*ck),y0+.03,z0+dz*ck),r,.012),.085)
+    for y0,z0,l,dz,r in ((-.02,-.040,.170,-.030,.088),(.0,-.112,.115,-.080,.078)): h=smin(h,cone(M,(hw*.62,y0,z0),(hw*.66+l*(.55+.45*ck),y0+.03,z0+dz*ck),r,.022),.060)
     h=smin(h,cone(P,(0,-hd*.62,-.070),(0,-hd-sn*.62,-.088),sw*1.28,sw*.62),.085)        # snout
     h=smin(h,ell(M,(sw*.42,-hd-sn*.28,-.108),(sw*.66,sn*.42,sw*.56)),.035); h=smin(h,ell(P,(0,-hd-sn*.18,-.150),(sw*.55,sn*.34,.034)),.03)
     ex,ez=d['ex'],d['ez']; h=smax(h,-ell(M,(ex*1.03,-hd*1.10,ez),(d['eye']*1.20,.105,d['eye']*1.22)),.05)      # eye sockets
     for k in range({0:0,1:3,2:6}[d['tuft']]):
-        n=3 if d['tuft']==1 else 6; x=(k-(n-1)/2)*.040; l=.10+.035*(k%2)+.02*d['tuft']; h=smin(h,cone(P,(x*.8,-.04+.02*(k%2),hh*.96),(x*2.1+.03,-.095,hh*.96+l),.030,.004),.035)
+        n=3 if d['tuft']==1 else 6; x=(k-(n-1)/2)*.040; l=.105+.045*(k%2)+.015*d['tuft']; h=smin(h,cone(P,(x*.75,-.03+.02*(k%2),hh*.93),(x*2.0+.045,-.085,hh*.96+l),.050 if n==3 else .042,.014),.028)
     er,el=d['ear']; ax=nv((math.sin(d['eart']),.02,math.cos(d['eart']))); b=V3(d['earx'],.035,hh*.80); q=M-b; up=q@ax; sd=nv(np.cross(ax,(0,1,0))); fr=np.cross(sd,ax); u=q@sd; w=q@fr
     t=np.clip(up/el,-.25,1); wd=er*np.sqrt(np.clip(1-np.maximum(t,0)**1.7,1e-3,1))*(1+.10*np.sin(np.clip(t,0,1)*3.1)); r=np.sqrt((u/wd)**2+(w/.045)**2+np.where(t<=-.25,((up+.25*el)/.05)**2,0)); ear=np.maximum((r-1)*np.minimum(wd,.045)*.8,up-el)
     cup=ell(np.stack([u,w*(1 if fr[1]<0 else -1),up],-1),(0,.050,el*.44),(er*.66,.050,el*.42))
     return h,smax(ear,-cup,.012),cup
 def head_sdf(d,P): h,e,_=head_parts(d,P); return smin(h,e,.03)
-def seg(edge,x): t=np.clip((x-(1-edge))/(2*edge),0,1); return (t*t*(3-2*t))[...,None]
+SHARP=1.
+def seg(edge,x): edge=edge*SHARP; t=np.clip((x-(1-edge))/(2*edge),0,1); return (t*t*(3-2*t))[...,None]
 def head_col(d,P,C):
     F,K,L=C; hw,hd,hh=d['head']; x=np.abs(P[:,0]); y=P[:,1]; z=P[:,2]; h,e,cup=head_parts(d,P); mx,mz,an=d['mask']; ex,ez=d['ex'],d['ez']
     dx=x-ex-.018; dz=z-ez; wrap=1+np.clip((y+hd*.55)/.5,0,1); rx=(dx*math.cos(an)-dz*math.sin(an))*wrap; rz=dx*math.sin(an)+dz*math.cos(an); mzz=mz*(1-.28*np.clip(rx/mx,-1,1))
@@ -66,7 +68,7 @@ def head_col(d,P,C):
     c=lo(c,L,seg(.12,np.hypot((x-hw*.80)/.19,(z+.135)/.085)))                       # pale cheek tips
     c=lo(c,K,seg(.05,np.hypot(rx/mx,rz/mzz)))
     c=np.where((z>-.06)[:,None]&(y<0)[:,None],lo(c,K,seg(.25,x/.026+np.maximum(0,z-.05)*7)),c)      # stripe up the nose
-    c=lo(c,L,seg(.10,np.sqrt((x/(d['sw']*1.55))**2+((z+.125)/.082)**2+(np.maximum(0,y+hd*.45)/.10)**2)))
+    c=lo(c,L,seg(.10,np.sqrt((x/(d['sw']*1.38))**2+((z+.125)/.082)**2+(np.maximum(0,y+hd*.45)/.10)**2)))
     m=np.clip((h-e)/.012,0,1)[:,None]; c=c*(1-m)+K*m; m=np.clip(1-cup/.009,0,1)[:,None]*np.clip((h-e+.02)/.01,0,1)[:,None]; return c*(1-m)+np.array(hx('e8a3ad')[:3])*m
 # ---------- poses: joints in metres, facing -Y
 def pose_stand(d):
@@ -93,7 +95,7 @@ def pose_run(d,ph):
         J[K]=[tuple(x) for x in J[K]]
     n=B(-L-.15,.10); J['neck']=n; hs=d['hs']; J['head']=n+V3(0,-.150*hs-.02,.170*hs+.012*math.sin(ph+.8)); J['hrot']=(-.05-pt*.35,0,.18)
     T=d['tail']; b=B(L+.15,.03); J['tail']=[b]+[b+V3(.03*k,.215*k*T,.035*k+.055*k**.8*math.sin(ph+.9-.62*k)) for k in (1,2,3,4)]; return J
-def tail_r(d): W=.112*d['tailw']; return lambda t:W*(.40+.60*np.clip(t/.35,0,1)**.8)*np.sqrt(np.clip(1-np.clip((t-.62)/.385,0,1)**2.2,1e-4,1))+.004
+def tail_r(d): W=.112*d['tailw']; return lambda t:W*(.40+.60*np.clip(t/.35,0,1)**.8)*np.sqrt(np.clip(1-np.clip((t-.54)/.465,0,1)**2.3,1e-4,1))+.004
 def field(d,J,P,torso=False):
     s=d['slim']; ar=.052*(s**.4)
     w=J.get('w',1. if J['quad'] else 0.); pe,ch=J['pelvis'],J['chest']; Mt=rotm(J.get('te',(0,0,0)))
@@ -102,7 +104,6 @@ def field(d,J,P,torso=False):
     b=smin(b,cone(P,J['chest'],J['neck'],.115*s,.095),.07)
     if torso: return b
     fl=d['fluff']; nk=J['neck']
-    for k in (() if w>.98 else (-1,0,1)): q0=nk+Mt@V3(.035*k,-.055,-.045); b=smin(b,cone(P,q0,q0+(Mt@V3(.020*k,-.070-.02*fl,-.075-.05*fl-.02*(k==0)))*max(.05,1-w),.042*(1-.6*w),.004),.05)
     limbs=[]
     for hip,kn,an,toe in J['legs']:
         l=smin(cone(P,hip,kn,.110*s**.5,.062),cone(P,kn,an,.060,.040),.05); mid=(hip+kn)/2; l=smin(l,ell(P,hip+(kn-hip)*.30,(.095*s**.5,.115,.120)),.06)
@@ -114,7 +115,7 @@ def field(d,J,P,torso=False):
         pc=wr+hd*.035; l=smin(l,ell(P,pc,(.040,.042,.040)),.03); sx=V3(1,0,0)-hd*hd[0]; sd=nv(sx if J['quad'] or (J.get('clip') and abs(hd[0])<.9) else np.cross(hd,(0,.35,1))); up=nv(np.cross(hd,sd))
         for k in (-1.5,-.5,.5,1.5): l=smin(l,cone(P,pc+sd*.017*k+hd*.015,pc+sd*.027*k+hd*(.078-.006*abs(k)),.0165,.0125),.012)
         limbs.append(l); b=smin(b,l,.055)
-    C=spline(J['tail'],22); b=smin(b,chain(P,C,tail_r(d)),.06)
+    C=spline(J['tail'],36); b=smin(b,chain(P,C,tail_r(d)),.06)
     return b
 def skin(d,J,vox,parent):
     Rm=rotm(J['hrot']); hs=d['hs']; loc=lambda P:(P-J['head'])@Rm/hs
@@ -137,12 +138,16 @@ def skin(d,J,vox,parent):
     c=c*(1-m[:,None])+L*m[:,None]; body=field(d,J,vs); hd_=head_sdf(d,loc(vs))*hs; tor=field(d,J,vs,True)
     for limb,st in [(l,.10) for l in J['legs']]+[(x,.22) for x in J['arms']]:
         p=[limb[0],limb[1],limb[2],limb[3] if st==.10 else limb[2]+limb[3]*.12]; e_,t=chain(vs,p,lambda t:.05*np.ones_like(t) if hasattr(t,'shape') else .05,True); m=np.clip((t-(.44 if st==.22 else .50))/.12,0,1); m=m*m*(3-2*m)*np.clip((tor-e_)/.018+.6,0,1)*np.clip((.075-e_)/.02,0,1); c=c*(1-m[:,None])+K*m[:,None]
-    C=spline(J['tail'],22); e_,t=chain(vs,C,tail_r(d),True); w=.5+.5*np.sin((t*5.0+.02)*tau); m=np.clip((w-.5)/.10+.5,0,1)*np.clip((.02-e_)/.012,0,1)*np.clip((t-.10)/.03,0,1); m=np.where((t>.90)&(e_<.02),1,m); c=c*(1-m[:,None])+K*m[:,None]
+    C=spline(J['tail'],36); e_,t=chain(vs,C,tail_r(d),True); w=.5+.5*np.sin((t*5.0+.02)*tau); m=np.clip((w-.5)/(.10+.12*(SHARP<1))+.5,0,1)*np.clip((.02-e_)/.012,0,1)*np.clip((t-.10)/.03,0,1); m=np.where((t>.90)&(e_<.02),1,m); c=c*(1-m[:,None])+K*m[:,None]
     hc=head_col(d,loc(vs),(F,K,L)); m=np.clip((body-hd_)/.03+.5,0,1)[:,None]; c=c*(1-m)+hc*m
+    if HQ: hair=hair_length(d,J,vs,loc(vs),body,hd_,C)
     me=bpy.data.meshes.new('skin'); me.from_pydata(vs.tolist(),[],fs.tolist()); me.update(); me.polygons.foreach_set('use_smooth',np.ones(len(fs),bool)); me.normals_split_custom_set_from_vertices(gr.tolist())
     ca=me.color_attributes.new('Col','FLOAT_COLOR','POINT'); ca.data.foreach_set('color',np.concatenate([c,np.ones((len(c),1))],1).astype(np.float32).ravel())
     m=mat('fur',.62,vc=True,key='skin'); b=m.node_tree.nodes['Principled BSDF']; b.inputs['Coat Weight'].default_value=.06; b.inputs['Sheen Weight'].default_value=.35; b.inputs['Sheen Roughness'].default_value=.45; b.inputs['Subsurface Weight'].default_value=.10
-    o=bpy.data.objects.new('skin',me); S.collection.objects.link(o); o.data.materials.append(m); o.parent=parent; return o
+    o=bpy.data.objects.new('skin',me); S.collection.objects.link(o); o.data.materials.append(m); o.parent=parent
+    if HQ: fur(vs,fs,gr,c,hair,flow(d,J,vs,loc(vs),Rm,body,hd_,C),parent)
+    return o
+HQ=False
 def face(d,J,parent):
     H=bpy.data.objects.new('H',None); S.collection.objects.link(H); H.parent=parent; H.location=J['head']; H.rotation_euler=J['hrot']; H.scale=(d['hs'],)*3
     hd=d['head'][1]; dk=d['dark']
@@ -154,8 +159,8 @@ def face(d,J,parent):
         look=Vector((-.10*s,-1,.03)).normalized().lerp(n,.45).normalized(); ic=hx(d['iris']); wh=hx('ffffff'); bk=hx('0d0a14')
         def cf(u,v,p):
             q=Vector(p).normalized(); an=math.acos(max(-1,min(1,q.dot(look)))); r=an/.98; glow=max(0,-q.z+.1)*1.7
-            ir=tuple(min(1,k*(.55+glow)) for k in ic[:3])+(1,); return mix(mix(bk,ir,sm(.56,.64,r)),mix(bk,wh,sm(1.05,1.10,r)),sm(.93,1.0,r))
-        o=lathe('eye',lambda u,v:(math.sin(v)*math.cos(u),math.sin(v)*math.sin(u),math.cos(v)),cf,mat('ffffff',.05,vc=True,key='eye'),140,100,H,tuple(c),(0,0,0),(e,e,e*1.10))
+            fib=1+(.22*math.sin(38*math.atan2(q.z-look.z,q.x-look.x)+3*math.sin(9*q.x/.3))+.12*math.sin(83*math.atan2(q.z-look.z,q.x-look.x)) if HQ else 0); ir=tuple(min(1,k*(.55+glow)*fib) for k in ic[:3])+(1,); return mix(mix(bk,ir,sm(.56,.64,r)),mix(bk,wh,sm(1.05,1.10,r)),sm(.93,1.0,r))
+        o=lathe('eye',lambda u,v:(math.sin(v)*math.cos(u),math.sin(v)*math.sin(u),math.cos(v)),cf,mat('ffffff',.05,vc=True,key='eye'),*((460,340) if HQ else (140,100)),H,tuple(c),(0,0,0),(e,e,e*1.10))
         q=c+Vector((look.x*e*.88-.27*e,look.y*e*.90,.40*e)); ball(tuple(q),(e*.21,e*.10,e*.24),mat('ffffff',.1,emit=1.7),H,(0,0,yaw*.5)); q=c+Vector((look.x*e*.9+.30*e,look.y*e*.93,-.28*e)); ball(tuple(q),(e*.09,e*.05,e*.10),mat('ffffff',.1,emit=1.1),H)
         vm=math.acos(max(-1,min(1,.80-1.05*d['lid']))); lathe('lid',lambda u,v:(math.sin(v/math.pi*vm)*math.cos(u),math.sin(v/math.pi*vm)*math.sin(u),math.cos(v/math.pi*vm)),None,mat(dk,.6),64,40,H,tuple(c),(-.10,d['lidt']*s,0),(e*1.07,e*1.07,e*1.18))
         if NAME=='luna' or (len(a)>5 and a[5]=='luna'):
@@ -191,7 +196,7 @@ def camera(loc,aim,lens,w,h):
     S.render.engine='CYCLES'; S.cycles.samples=SPP; S.cycles.use_denoising=True; S.cycles.denoiser='OPENIMAGEDENOISE'; S.cycles.max_bounces=5; S.render.resolution_x,S.render.resolution_y,S.render.resolution_percentage=w,h,PCT
     S.view_settings.view_transform='AgX'; S.view_settings.look='AgX - Medium High Contrast'; S.view_settings.exposure=.45; W=bpy.data.worlds.new('w'); S.world=W; W.use_nodes=True; bg=W.node_tree.nodes['Background']; bg.inputs[0].default_value=(.10,.15,.40,1); bg.inputs[1].default_value=.6
 if os.environ.get('THREADS'): S.render.threads_mode='FIXED'; S.render.threads=int(os.environ['THREADS'])
-if __name__=='__main__' and NAME not in('gallop','clip'):
+if __name__=='__main__' and NAME not in('gallop','clip','hero'):
     vox=float(a[5]) if len(a)>5 else .009
     make(NAME,None,vox,(-.70,.05,.0),.34); make(NAME,2.95,vox,(.58,.0,.0),-.92)
     box((.08,.03,-.05),(3.0,1.0,.10),mat('b9794f',.35),bev=.04); box((0,0,-.11),(40,40,.02),mat('243056',.7),bev=.001); box((0,5,5),(40,.1,14),mat('2f3f78',.9),bev=.001)
@@ -208,4 +213,5 @@ if NAME=='gallop':     # all the designs running in place over a moving floor; t
         for k,n in enumerate(cast): make(n,(tau*f/N+k*2.3)%tau,vox,((k%3-1)*2.0+(.55 if k//3 else -.25),(1.75 if k//3 else -.15),0),-1.02)
         S.render.filepath=os.path.join(OUT,f'g{f:03d}.png'); bpy.ops.render.render(write_still=True)
     print('DONE gallop')
+if NAME=='hero': exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'hero.py')).read(),'hero','exec'))
 if NAME=='clip': exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'clips.py')).read(),'clips','exec'))
