@@ -100,6 +100,9 @@ jobs:
         run: |
           mkdir ios && tar -xzf xcode.tgz -C ios
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" ios/Info.plist || true
+          # Lets ProMotion iPhones go above 60 fps when the player picks 120
+          /usr/libexec/PlistBuddy -c "Delete :CADisableMinimumFrameDurationOnPhone" ios/Info.plist || true
+          /usr/libexec/PlistBuddy -c "Add :CADisableMinimumFrameDurationOnPhone bool true" ios/Info.plist
           set -o pipefail
           xcodebuild archive -project ios/Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/game.xcarchive" \

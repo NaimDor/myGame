@@ -7,7 +7,7 @@ namespace RaccoonRush.Game
     /// <summary>Starts itself in any scene: menu, 3-minute match against bots, results, again.</summary>
     public sealed class GameApp : MonoBehaviour
     {
-        enum Screens { Menu, Wardrobe, Countdown, Playing, Results }
+        enum Screens { Menu, Settings, Wardrobe, Countdown, Playing, Results }
         const int Me = 0;
         static readonly string[] Names = { "You", "Bandit", "Mochi", "Trashley" };
         static readonly string[] GadgetNames = { "Throw loot", "Pillow", "Squeaky toy", "Banana", "Pots", "Tomato", "Stinky sock", "Glue", "Fake loot" };
@@ -17,7 +17,7 @@ namespace RaccoonRush.Game
         Screens _screen = Screens.Menu; Match _match; MatchView _view; Bot[] _bots; readonly PlayerInput[] _inputs = new PlayerInput[4];
         readonly Controls _controls = new Controls(); float _clock, _count, _bannerLeft, _resultsAt; string _banner = ""; Camera _cam; Light _light; int _best; int _daily = NoDaily; bool _newBest;
         const int NoDaily = int.MinValue;   // otherwise the number of the daily house being played
-        Wardrobe _wardrobe; Wardrobe.Reward _reward; int _page;
+        FrameRate _fps; Wardrobe _wardrobe; Wardrobe.Reward _reward; int _page;
         GUIStyle _text; Texture2D _disc;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -25,7 +25,7 @@ namespace RaccoonRush.Game
 
         void Awake()
         {
-            Application.targetFrameRate = 60; Screen.sleepTimeout = SleepTimeout.NeverSleep; _best = PlayerPrefs.GetInt("best", 0);
+            _fps = new FrameRate(); Screen.sleepTimeout = SleepTimeout.NeverSleep; _best = PlayerPrefs.GetInt("best", 0);
             _cam = Camera.main; if (_cam == null) _cam = new GameObject("Camera").AddComponent<Camera>();
             _cam.clearFlags = CameraClearFlags.SolidColor; _cam.backgroundColor = new Color(0.07f, 0.09f, 0.18f); _cam.fieldOfView = 42;
             _light = new GameObject("Moon").AddComponent<Light>(); _light.type = LightType.Directional; _light.intensity = 1.15f;
@@ -53,7 +53,7 @@ namespace RaccoonRush.Game
 
         void Update()
         {
-            float dt = Mathf.Min(Time.deltaTime, 0.1f); _bannerLeft -= dt;
+            float dt = Mathf.Min(Time.deltaTime, 0.1f); _bannerLeft -= dt; _fps.Count();
             if (_screen == Screens.Countdown && (_count -= dt) <= 0) { _screen = Screens.Playing; _controls.Reset(); Say("GRAB THE LOOT!", 1.5f); }
             if (_screen == Screens.Playing)
             {
@@ -103,7 +103,8 @@ namespace RaccoonRush.Game
 
         // ---- Placeholder interface. Replaced together with the real art. ----
 
-        float U => Screen.height / 100f;
+        // The layout is 100 units tall and up to 178 wide, so squarer screens such as iPads scale by width.
+        float U => Mathf.Min(Screen.height / 100f, Screen.width / 178f);
 
         void OnGUI()
         {
@@ -118,11 +119,13 @@ namespace RaccoonRush.Game
                     if (_best > 0) Label(cx, 50, 4.5f, "Best: " + _best, Color.white);
                     if (Press(cx, 63, "PLAY")) { _daily = NoDaily; Begin(); }
                     if (Press(cx, 81, "DAILY HOUSE")) { _daily = Today; Begin(); }
+                    if (Press(cx - 58 * U, 63, "SETTINGS", 40)) _screen = Screens.Settings;
                     if (Press(cx + 58 * U, 63, "WARDROBE", 40)) { _screen = Screens.Wardrobe; _page = 0; }
                     Label(cx + 58 * U, 74, 4, $"{_wardrobe.Shinies} shinies", new Color(1f, 0.82f, 0.25f));
                     int todays = PlayerPrefs.GetInt(DailyKey(Today), 0); var wait = DailyHouse.UntilNext(System.DateTime.UtcNow);
                     Label(cx, 93, 3.6f, (todays > 0 ? $"Today's best: {todays}.  " : "Same house for everyone today.  ") + $"New one in {(int)wait.TotalHours}h {wait.Minutes}m", Color.white);
                     break;
+                case Screens.Settings: SettingsScreen(cx); break;
                 case Screens.Wardrobe: WardrobeScreen(cx); break;
                 case Screens.Countdown:
                     Hud(); Label(cx, 45, 24, Mathf.CeilToInt(_count).ToString(), Color.white);
@@ -131,6 +134,7 @@ namespace RaccoonRush.Game
                 case Screens.Playing: Hud(); Touch(); break;
                 case Screens.Results: Results(cx); break;
             }
+            if (_fps.ShowCounter) Label(Screen.safeArea.xMax - 12 * U, 5, 3.6f, _fps.Measured + " fps", new Color(0.6f, 1f, 0.6f));
         }
 
         void Begin() { NewMatch(); _screen = Screens.Countdown; _count = 3; }
@@ -176,6 +180,21 @@ namespace RaccoonRush.Game
             if (!_controls.StickActive) return;
             Disc(_controls.StickOrigin, Controls.StickRadius, new Color(1, 1, 1, 0.2f), "");
             Disc(_controls.StickOrigin + Vector2.ClampMagnitude(_controls.StickNow - _controls.StickOrigin, Controls.StickRadius), Controls.StickRadius * 0.45f, new Color(1, 1, 1, 0.6f), "");
+        }
+
+        void SettingsScreen(float cx)
+        {
+            Box(new Rect(0, 0, Screen.width, Screen.height), new Color(0.05f, 0.06f, 0.15f, 0.85f));
+            Label(cx, 10, 7, "SETTINGS", new Color(1f, 0.82f, 0.25f)); Label(cx, 24, 5, "Frame rate", Color.white);
+            int[] options = _fps.Options.ToArray();
+            for (int n = 0; n < options.Length; n++)
+            {
+                float x = cx + (n - (options.Length - 1) / 2f) * 44 * U; bool on = _fps.Chosen == options[n];
+                if (Press(x, 37, options[n] + " fps", 40, 14, on ? new Color(0.20f, 0.60f, 0.35f) : new Color(0.25f, 0.27f, 0.38f))) _fps.Choose(options[n]);
+            }
+            Label(cx, 49, 4, FrameRate.Hint(_fps.Chosen), Color.white);
+            if (Press(cx, 65, _fps.ShowCounter ? "FPS counter: on" : "FPS counter: off", 60, 12, _fps.ShowCounter ? new Color(0.20f, 0.60f, 0.35f) : new Color(0.25f, 0.27f, 0.38f))) _fps.ToggleCounter();
+            if (Press(cx, 86, "BACK", 40, 12)) _screen = Screens.Menu;
         }
 
         void WardrobeScreen(float cx)
@@ -241,9 +260,9 @@ namespace RaccoonRush.Game
             _text.normal.textColor = c; GUI.Label(r, s, _text);
         }
 
-        bool Press(float x, float yUnits, string s, float width = 48, float height = 14)
+        bool Press(float x, float yUnits, string s, float width = 48, float height = 14, Color? color = null)
         {
-            var r = new Rect(x - width / 2 * U, (yUnits - height / 2) * U, width * U, height * U); Box(r, new Color(0.2f, 0.65f, 1f)); Label(x, yUnits, Mathf.Min(6.5f, width / s.Length * 1.3f), s, Color.white);
+            var r = new Rect(x - width / 2 * U, (yUnits - height / 2) * U, width * U, height * U); Box(r, color ?? new Color(0.2f, 0.65f, 1f)); Label(x, yUnits, Mathf.Min(6.5f, width / s.Length * 1.3f), s, Color.white);
             return GUI.Button(r, GUIContent.none, GUIStyle.none);
         }
 

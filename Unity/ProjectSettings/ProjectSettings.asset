@@ -6,3 +6,4 @@ PlayerSettings:
   productName: Raccoon Rush
   defaultScreenOrientation: 3
   activeInputHandler: 0
+  appleEnableProMotion: 1
