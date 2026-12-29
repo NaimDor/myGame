@@ -9,15 +9,15 @@ import numpy as np
 from skimage.measure import marching_cubes
 src=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'scene.py')).read(); exec(compile(src[:src.index('# ---------- room')],'scene','exec'))
 NAME=a[4]; tau=math.tau; V3=lambda *p:np.array(p,float)
-BASE=dict(hs=1.0,head=(.335,.29,.275),cheek=1.0,snout=.20,sw=.088,ear=(.105,.20),earx=.205,eart=.38,eye=.082,ex=.128,ez=.015,lid=.12,lidt=.10,iris='6b3f22',slim=1.0,leg=1.0,arm=1.0,tail=1.0,tailw=1.0,tuft=1,fluff=.6,
+BASE=dict(hs=1.0,head=(.335,.29,.275),cheek=1.0,snout=.20,sw=.088,ear=(.105,.20),earx=.205,eart=.38,eye=.082,ex=.128,ez=.015,lid=.12,lidt=.10,iris='6b3f22',slim=1.0,leg=1.0,arm=1.0,tail=1.0,tailw=1.0,hair='swept',earp=2.1,torn=0,fang=0,fluff=.6,
  fur='8f96ad',light='f6f1e8',dark='2a2c40',scarf='2f8fe8',mask=(.150,.088,.42),mouth='smile',stand='relaxed')
 D={
 'pip':dict(),
-'button':dict(hs=1.13,eye=.112,ex=.145,ez=-.02,iris='3f78d8',snout=.145,sw=.075,ear=(.12,.21),slim=.86,leg=.86,arm=.88,tail=.86,mask=(.180,.125,.35),lid=0,mouth='open',fur='9aa3c0',scarf='ff7aa8',stand='hands'),
-'slick':dict(hs=.92,eye=.074,lid=.50,lidt=.20,iris='c98a1c',snout=.25,sw=.076,ear=(.092,.26),earx=.18,eart=.30,slim=.84,leg=1.22,arm=1.14,tail=1.2,tailw=.92,mask=(.158,.078,.05),head=(.305,.285,.265),cheek=.8,fur='565d7a',dark='1d1e2e',tuft=0,fluff=.4,mouth='smirk',scarf='8a5cf0',stand='hip'),
-'scrap':dict(eye=.086,lid=.22,lidt=.26,iris='4f9d50',ear=(.112,.23),eart=.46,cheek=1.5,tuft=2,fluff=1.5,tailw=1.15,fur='94806f',dark='33272a',light='f7e8d2',mask=(.158,.096,.22),mouth='smirk',scarf='f2662f',stand='relaxed'),
-'mochi':dict(hs=1.05,head=(.345,.30,.285),eye=.078,ex=.138,ez=-.015,iris='4a2b1c',snout=.135,sw=.082,ear=(.105,.15),earx=.215,cheek=1.15,slim=1.10,leg=.84,arm=.90,tail=.92,tailw=1.28,fluff=1.0,fur='d3b79c',dark='553a38',light='fff5e6',scarf='38b98a',stand='hands'),
-'luna':dict(hs=.98,eye=.092,lid=.20,lidt=-.16,iris='2fa58f',snout=.185,sw=.072,ear=(.108,.245),earx=.19,eart=.34,slim=.80,leg=1.14,arm=1.05,tail=1.22,tailw=1.10,fluff=.9,mask=(.160,.092,.55),fur='c3c6e2',dark='3d376b',scarf='f2c14e',stand='hip'),
+'button':dict(hs=1.13,eye=.112,ex=.145,ez=-.02,iris='3f78d8',snout=.145,sw=.075,ear=(.12,.21),slim=.86,leg=.86,arm=.88,tail=.86,mask=(.180,.125,.35),lid=0,mouth='open',fur='9aa3c0',scarf='ff7aa8',stand='hands',hair='curl',earp=2.4),
+'slick':dict(hs=.92,eye=.074,lid=.50,lidt=.20,iris='c98a1c',snout=.25,sw=.076,ear=(.092,.26),earx=.18,eart=.30,slim=.84,leg=1.22,arm=1.14,tail=1.2,tailw=.92,mask=(.158,.078,.05),head=(.305,.285,.265),cheek=.8,fur='565d7a',dark='1d1e2e',hair='back',earp=1.6,fluff=.4,mouth='smirk',scarf='8a5cf0',stand='hip'),
+'scrap':dict(eye=.086,lid=.22,lidt=.26,iris='4f9d50',ear=(.112,.23),eart=.46,cheek=1.5,hair='messy',torn=1,fang=1,fluff=1.5,tailw=1.15,fur='94806f',dark='33272a',light='f7e8d2',mask=(.158,.096,.22),mouth='smirk',scarf='f2662f',stand='relaxed'),
+'mochi':dict(hair='cloud',earp=2.8,hs=1.05,head=(.372,.315,.292),eye=.078,ex=.138,ez=-.015,iris='4a2b1c',snout=.135,sw=.082,ear=(.112,.140),earx=.235,cheek=.72,slim=1.26,leg=.76,arm=.90,tail=.92,tailw=1.28,fluff=1.0,fur='d3b79c',dark='553a38',light='fff5e6',scarf='38b98a',stand='hands'),
+'luna':dict(hair='fringe',earp=1.8,hs=.98,eye=.092,lid=.20,lidt=-.16,iris='2fa58f',snout=.185,sw=.072,ear=(.108,.245),earx=.19,eart=.34,slim=.80,leg=1.14,arm=1.05,tail=1.22,tailw=1.10,fluff=.9,mask=(.160,.092,.55),fur='c3c6e2',dark='3d376b',scarf='f2c14e',stand='hip'),
 }
 # ---------- shapes: distance to the surface, negative inside
 def rotm(r): return np.array(Euler(r).to_matrix())
@@ -43,6 +43,13 @@ def ik(s,t,l1,l2,bend):
     s=np.asarray(s,float); t=np.asarray(t,float); v=t-s; D_=np.linalg.norm(v); L=min(D_,(l1+l2)*.995); u=v/D_; t=s+u*L; x=(l1*l1-l2*l2+L*L)/(2*L); h=math.sqrt(max(0,l1*l1-x*x)); b=np.asarray(bend,float); b=b-u*(b@u); b/=np.linalg.norm(b); return s+u*x+b*h,t
 nv=lambda v:np.asarray(v,float)/np.linalg.norm(v)
 # ---------- head, in its own space, facing -Y
+HAIR=dict(none=[],
+ swept=[(-.055,-.05,(-.02,-.06,.075),(.055,-.10,.115),.046),(.005,-.04,(.02,-.05,.085),(.110,-.075,.115),.046),(.055,-.02,(.03,-.03,.055),(.105,-.04,.070),.040)],
+ curl=[(0,-.06,(-.045,-.05,.085),(.035,-.115,.125),.052),(.035,-.02,(.035,-.01,.060),(.085,-.01,.070),.034),(-.035,-.02,(-.035,-.01,.055),(-.080,-.01,.060),.034)],
+ back=[(0,.03,(0,.09,.045),(0,.20,.030),.050),(-.06,.05,(-.01,.09,.030),(-.02,.19,.005),.042),(.06,.05,(.01,.09,.030),(.02,.19,.005),.042)],
+ messy=[(-.085,-.02,(-.045,-.02,.055),(-.105,-.03,.085),.044),(-.045,-.05,(-.030,-.05,.090),(.005,-.10,.135),.048),(.000,.00,(.000,.02,.100),(-.035,.03,.160),.048),(.040,-.05,(.035,-.05,.075),(.095,-.09,.085),.046),(.080,.00,(.035,.01,.075),(.050,.02,.130),.042)],
+ cloud=[(-.045,-.03,(-.012,-.01,.030),(-.018,-.015,.040),.058),(.045,-.03,(.012,-.01,.030),(.018,-.015,.040),.058),(0,-.05,(0,-.02,.050),(0,-.025,.065),.064)],
+ fringe=[(.045,-.05,(-.060,-.085,.060),(-.165,-.110,.010),.052),(.060,-.02,(-.020,-.05,.090),(-.120,-.080,.085),.048),(.075,.01,(.040,-.01,.050),(.095,-.02,.020),.036)])
 def head_parts(d,P):
     hw,hd,hh=d['head']; X=np.abs(P[...,0:1]); M=np.concatenate([X,P[...,1:]],-1); sn=d['snout']; sw=d['sw']
     h=ell(P,(0,.02,.03),(hw*.90,hd,hh)); h=smin(h,ell(M,(hw*.36,-.03,-.075),(hw*.50,hd*.76,hh*.62)),.12)
@@ -51,11 +58,12 @@ def head_parts(d,P):
     h=smin(h,cone(P,(0,-hd*.62,-.070),(0,-hd-sn*.62,-.088),sw*1.28,sw*.62),.085)        # snout
     h=smin(h,ell(M,(sw*.42,-hd-sn*.28,-.108),(sw*.66,sn*.42,sw*.56)),.035); h=smin(h,ell(P,(0,-hd-sn*.18,-.150),(sw*.55,sn*.34,.034)),.03)
     ex,ez=d['ex'],d['ez']; h=smax(h,-ell(M,(ex*1.03,-hd*1.10,ez),(d['eye']*1.20,.105,d['eye']*1.22)),.05)      # eye sockets
-    for k in range({0:0,1:3,2:6}[d['tuft']]):
-        n=3 if d['tuft']==1 else 6; x=(k-(n-1)/2)*.040; l=.105+.045*(k%2)+.015*d['tuft']; h=smin(h,cone(P,(x*.75,-.03+.02*(k%2),hh*.93),(x*2.0+.045,-.085,hh*.96+l),.050 if n==3 else .042,.014),.028)
+    for x,y,o1,o2,r in HAIR[d['hair']]:
+        b=V3(x,y,hh*.93); L_=[b,b+V3(*o1),b+V3(*o2)]; h=smin(h,chain(P,spline(L_,8),lambda g,r=r:r*np.clip(1-g,0,1)**.62+.006),.017)
     er,el=d['ear']; ax=nv((math.sin(d['eart']),.02,math.cos(d['eart']))); b=V3(d['earx'],.035,hh*.80); q=M-b; up=q@ax; sd=nv(np.cross(ax,(0,1,0))); fr=np.cross(sd,ax); u=q@sd; w=q@fr
-    t=np.clip(up/el,-.25,1); wd=er*np.sqrt(np.clip(1-np.maximum(t,0)**1.7,1e-3,1))*(1+.10*np.sin(np.clip(t,0,1)*3.1)); r=np.sqrt((u/wd)**2+(w/.045)**2+np.where(t<=-.25,((up+.25*el)/.05)**2,0)); ear=np.maximum((r-1)*np.minimum(wd,.045)*.8,up-el)
+    t=np.clip(up/el,-.25,.975); tp=np.maximum(t,0); wd=er*np.sqrt(1-tp**d['earp'])*(1+.10*np.sin(tp*3.1)); dp=.046*np.sqrt(1-tp**4); r=np.sqrt((u/wd)**2+(w/dp)**2+np.where(t<=-.25,((up+.25*el)/.05)**2,0)+(np.maximum(up-el*.975,0)/.0065)**2); ear=(r-1)*np.minimum(wd,dp)*.8
     cup=ell(np.stack([u,w*(1 if fr[1]<0 else -1),up],-1),(0,.050,el*.44),(er*.66,.050,el*.42))
+    if d['torn']: q2=P-V3(d['earx']+math.sin(d['eart'])*el*.62+er*.80*math.cos(d['eart']),.035,hh*.80+math.cos(d['eart'])*el*.62-er*.80*math.sin(d['eart'])); ear=smax(ear,-ell(q2,(0,0,0),(er*.46,.2,er*.30),(0,.75,0)),.012)
     return h,smax(ear,-cup,.012),cup
 def head_sdf(d,P): h,e,_=head_parts(d,P); return smin(h,e,.03)
 SHARP=1.
@@ -66,9 +74,10 @@ def head_col(d,P,C):
     c=np.repeat(F[None],len(P),0); lo=lambda c,q,m:q*(1-m)+c*m; front=np.clip((.10-y)/.10,0,1)[:,None]
     c=c*(1-front)+lo(c,L,seg(.09,np.hypot(rx/(mx*1.30),(rz-.020)/(mzz*1.52))))*front
     c=lo(c,L,seg(.12,np.hypot((x-hw*.80)/.19,(z+.135)/.085)))                       # pale cheek tips
-    c=lo(c,K,seg(.05,np.hypot(rx/mx,rz/mzz)))
+    muz=np.sqrt((x/(d['sw']*1.38))**2+((z+.125)/.082)**2+(np.maximum(0,y+hd*.45)/.10)**2)
+    c=lo(c,K,seg(.05,1+smax(np.hypot(rx/mx,rz/mzz)-1,1-muz,.45)))
     c=np.where((z>-.06)[:,None]&(y<0)[:,None],lo(c,K,seg(.25,x/.026+np.maximum(0,z-.05)*7)),c)      # stripe up the nose
-    c=lo(c,L,seg(.10,np.sqrt((x/(d['sw']*1.38))**2+((z+.125)/.082)**2+(np.maximum(0,y+hd*.45)/.10)**2)))
+    c=lo(c,L,seg(.10,muz))
     m=np.clip((h-e)/.012,0,1)[:,None]; c=c*(1-m)+K*m; m=np.clip(1-cup/.009,0,1)[:,None]*np.clip((h-e+.02)/.01,0,1)[:,None]; return c*(1-m)+np.array(hx('e8a3ad')[:3])*m
 # ---------- poses: joints in metres, facing -Y
 def pose_stand(d):
@@ -108,12 +117,12 @@ def field(d,J,P,torso=False):
     for hip,kn,an,toe in J['legs']:
         l=smin(cone(P,hip,kn,.110*s**.5,.062),cone(P,kn,an,.060,.040),.05); mid=(hip+kn)/2; l=smin(l,ell(P,hip+(kn-hip)*.30,(.095*s**.5,.115,.120)),.06)
         l=smin(l,cone(P,an,toe,.042,.043),.04); fw=nv(toe-an); sd=nv(np.cross(fw,(0,0,1)))
-        for k in (-1,0,1): l=smin(l,cone(P,toe+sd*.026*k,toe+fw*.042+sd*.034*k,.024,.019),.018)
+        for k in (-1,0,1): l=smin(l,cone(P,toe+sd*.028*k,toe+fw*.036+sd*.037*k,.030,.026),.016)
         limbs.append(l); b=smin(b,l,.075)
     for sh,el,wr,hd in J['arms']:
         l=smin(cone(P,sh,el,ar*1.28,ar*.92),cone(P,el,wr,ar*.92,ar*.68),.04); l=smin(l,cone(P,el,el+nv(el-wr)*.03+V3(0,.045,-.03)*fl,.030,.004),.03)
-        pc=wr+hd*.035; l=smin(l,ell(P,pc,(.040,.042,.040)),.03); sx=V3(1,0,0)-hd*hd[0]; sd=nv(sx if J['quad'] or (J.get('clip') and abs(hd[0])<.9) else np.cross(hd,(0,.35,1))); up=nv(np.cross(hd,sd))
-        for k in (-1.5,-.5,.5,1.5): l=smin(l,cone(P,pc+sd*.017*k+hd*.015,pc+sd*.027*k+hd*(.078-.006*abs(k)),.0165,.0125),.012)
+        pc=wr+hd*.035; l=smin(l,ell(P,pc,(.046,.046,.042)),.03); sx=V3(1,0,0)-hd*hd[0]; sd=nv(sx if J['quad'] or (J.get('clip') and abs(hd[0])<.9) else np.cross(hd,(0,.35,1))); up=nv(np.cross(hd,sd))
+        for k in (-1,0,1): l=smin(l,cone(P,pc+sd*.024*k+hd*.015,pc+sd*.036*k+hd*(.074-.010*abs(k)),.024,.0215),.014)
         limbs.append(l); b=smin(b,l,.055)
     C=spline(J['tail'],36); b=smin(b,chain(P,C,tail_r(d)),.06)
     return b
@@ -170,6 +179,7 @@ def face(d,J,parent):
     z0=zt-sw*.62
     if d['mouth']=='smirk': line([(-.42,z0-.004),(-.05,z0-.012),(.35,z0-.006),(.66,z0+.016)])
     else: line([(-.66,z0+.006),(-.36,z0-.012),(0,z0),(.36,z0-.012),(.66,z0+.006)])
+    if d['fang']: x=-.40*sw; y=hit(x,z0-.012); ball((x,y+.001,z0-.017),(.0105,.007,.016),mat('ffffff',.2),H)
     if d['mouth']=='open': y=hit(0,z0-.020); ball((0,y+.004,z0-.022),(sw*.34,.016,.020),mat('7c2338',.5),H); ball((0,y-.006,z0-.030),(sw*.22,.010,.009),mat('ff8fa3',.4),H)
 def scarf(d,J,ph,parent):
     m=mat(d['scarf'],.6); n=J['neck']; r=.105*(d['slim']**.3); w=J.get('w',1. if J['quad'] else 0.); q=J['quad'] and J.get('fly',True); tilt=.10+.75*w+.6*J.get('te',(0,))[0]*(1-w); sw=J.get('sw',0)
