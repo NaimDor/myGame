@@ -12,7 +12,7 @@ Each one ends with a TestFlight build. Don't start the next until its question i
 | 2 | **Visual target:** one finished room, one raccoon, the human, final lighting, sound and effects | Does it look and feel premium at 60 fps on an older iPhone? |
 | 3 | Online: private rooms, then matchmaking with bots filling empty places | Is it fair and smooth on mobile data? |
 | 4 | Content: 3 house themes (each randomly laid out), all gadgets, match twists, 2v2 | Does it stay fresh after 50 matches? |
-| 5 | Progression: den, outfits, crews, weekly heist, rivals, replays | Do people come back the next day? |
+| 5 | Progression: den, more outfits, crews, weekly heist, rivals, replays | Do people come back the next day? |
 | 6 | Soft launch in one or two countries, then iOS worldwide, then Android | Is it ready to scale? |
 
 ## Rules that shape the code
@@ -23,8 +23,15 @@ Each one ends with a TestFlight build. Don't start the next until its question i
 - Balance numbers live in `Rules.cs`. Run BalanceSim after changing them.
 - Placeholder art lives in `Art.cs`. Real art replaces those methods without touching gameplay.
 
+## Outfits
+- Everything is earned by playing. Each finished match pays shinies, which buy ordinary items. The best items can't be bought: they unlock through goals such as tripping the human 10 times.
+- Items change looks only, never speed, noise or anything else in a match.
+- Cloth, ropes, balloons and floppy hats move with real physics (`SoftItem.cs`). It runs on each phone separately and never affects the match.
+- To add an item, add one entry to `Catalog.cs` and its solid parts to `Art.Solid`.
+- The wardrobe is saved on the phone for now. It moves to the server with accounts, before online play, because a phone's file can be edited.
+
 ## Getting the premium look
-- **Style:** chunky rounded shapes, big readable silhouettes, warm lamps against blue moonlight.
+- **Style (chosen): Moonlit Toys.** Shiny collectible toys, chunky rounded shapes, big readable silhouettes, warm lamps against blue moonlight. Reference scene: `tools/ArtStudies/scene.py`.
 - **Rendering:** move to Unity's URP at milestone 2, with baked lighting, soft fake shadows and a small set of shared shaders.
 - **Animation:** the biggest difference between cheap and premium. The raccoon needs a hand-polished set: idle, sneak, waddle, run loaded, dash, slip, stunned, caught, win, lose.
 - **Feedback:** each hit gets a sound, a particle effect, a short pause, a vibration and a facial reaction.

@@ -7,7 +7,7 @@ namespace RaccoonRush.Game
     /// <summary>Draws a Match. It only reads the state, so the same view works for bots, replays and online play.</summary>
     public sealed class MatchView
     {
-        sealed class Actor { public GameObject Go; public Vector3 From, To; public float Step; public GameObject Stack; public int StackCount = -1; }
+        sealed class Actor { public GameObject Go; public Vector3 From, To; public float Step; public GameObject Stack; public int StackCount = -1; public OutfitView Outfit; }
         sealed class Puff { public GameObject Go; public Vector3 Vel; public float Life; }
 
         readonly Match _m; readonly Transform _root; readonly Camera _cam; readonly int _me;
@@ -20,13 +20,14 @@ namespace RaccoonRush.Game
 
         public static Vector3 World(Vec2 p) => new Vector3(p.X, 0, -p.Y);
 
-        public MatchView(Match m, Camera cam, Light light, int me)
+        public MatchView(Match m, Camera cam, Light light, int me, IEnumerable<Item>[] outfits)
         {
             _m = m; _cam = cam; _light = light; _me = me; _root = new GameObject("Match").transform;
             BuildHouse(m.House);
             foreach (var p in m.Players)
             {
                 var a = new Actor { Go = Art.Raccoon(_root, Art.PlayerColors[p.Id]) }; a.From = a.To = World(p.Pos); _players.Add(a);
+                a.Go.transform.localPosition = a.To; a.Outfit = new OutfitView(a.Go.transform.GetChild(0), _root, outfits[p.Id]);
                 Art.Part(PrimitiveType.Cylinder, _root, World(p.Can) + Vector3.up * 0.45f, new Vector3(0.9f, 0.45f, 0.9f), Art.PlayerColors[p.Id]);
                 Art.Part(PrimitiveType.Cylinder, _root, World(p.Can) + Vector3.up * 0.015f, new Vector3(2.6f, 0.01f, 2.6f), Color.Lerp(Art.PlayerColors[p.Id], Color.black, 0.45f));
             }
@@ -70,6 +71,9 @@ namespace RaccoonRush.Game
             if (_dog != null) Advance(_dog, World(_m.Dog.Pos));
             foreach (var e in _m.Events)
             {
+                // A knock sends hats and capes flying for a moment.
+                int hurt = e.Kind == EventKind.Tackled || e.Kind == EventKind.Hit ? e.Other : e.Kind == EventKind.TrapSprung || e.Kind == EventKind.DogBit ? e.Player : -1;
+                if (hurt >= 0) _players[hurt].Outfit.Kick(new Vector3(Random.Range(-2f, 2f), 4, Random.Range(-2f, 2f)));
                 Vector3 at = World(e.Pos) + Vector3.up * 0.5f; bool mine = e.Player == _me || e.Other == _me;
                 switch (e.Kind)
                 {
@@ -173,6 +177,7 @@ namespace RaccoonRush.Game
             body.localRotation = p.Stun > 0 ? Quaternion.Euler(0, Time.time * 900, 18) : Quaternion.Euler(0, 0, Mathf.Sin(a.Step) * 7);
             bool blink = p.Protected > 0 && p.Stun <= 0 && Mathf.Repeat(Time.time, 0.2f) < 0.08f;
             if (body.gameObject.activeSelf == blink) body.gameObject.SetActive(!blink);
+            a.Outfit.Draw(dt);
             if (a.StackCount == p.Carried.Count) return;
             // The loot tower shows everyone who is worth robbing.
             if (a.Stack != null) Object.Destroy(a.Stack);
@@ -214,6 +219,6 @@ namespace RaccoonRush.Game
             }
         }
 
-        public void Dispose() => Object.Destroy(_root.gameObject);
+        public void Dispose() { foreach (var a in _players) a.Outfit.Dispose(); Object.Destroy(_root.gameObject); }
     }
 }

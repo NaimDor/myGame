@@ -19,7 +19,7 @@ namespace RaccoonRush.Core
         public float Splat;
         public Vec2 Vel;
         public Vec2 Knock;
-        public int Tackles, TrapHits, OwnTrapHits, TimesCaught;
+        public int Tackles, TrapHits, OwnTrapHits, TimesCaught, HumanTrips, GoldenBanked;
 
         public int Weight { get { int w = 0; foreach (int k in Carried) w += LootKind.All[k].Weight; return w; } }
         public int CarriedValue { get { int v = 0; foreach (int k in Carried) v += LootKind.All[k].Value; return v; } }

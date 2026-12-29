@@ -2,6 +2,8 @@ using UnityEngine;
 
 namespace RaccoonRush.Game
 {
+    public sealed class Spin : MonoBehaviour { void Update() => transform.Rotate(0, 900 * Time.deltaTime, 0); }
+
     /// <summary>Placeholder art built from primitives. Real models replace the methods here, nothing else.</summary>
     public static class Art
     {
@@ -45,6 +47,35 @@ namespace RaccoonRush.Game
             for (int i = 0; i < 4; i++)
                 Part(PrimitiveType.Sphere, t, new Vector3(0, 0.38f + i * 0.09f, -0.38f - i * 0.13f), Vector3.one * (0.26f - i * 0.02f), i % 2 == 0 ? Fur : Dark);
             return root;
+        }
+
+        public static Color Hex(string s) => new Color32((byte)System.Convert.ToInt32(s.Substring(0, 2), 16), (byte)System.Convert.ToInt32(s.Substring(2, 2), 16), (byte)System.Convert.ToInt32(s.Substring(4, 2), 16), 255);
+
+        /// <summary>The parts of an item that don't move, measured on the final raccoon (head centre at height 1.3).</summary>
+        public static void Solid(Transform t, string id)
+        {
+            const PrimitiveType Ball = PrimitiveType.Sphere, Tin = PrimitiveType.Cylinder, Box = PrimitiveType.Cube; Color gold = Hex("f7c331");
+            switch (id)
+            {
+                case "propeller":
+                    Part(Ball, t, new Vector3(0, 1.68f, 0.02f), new Vector3(0.72f, 0.36f, 0.68f), Hex("ffd34d")); Part(Tin, t, new Vector3(0, 1.90f, 0.02f), new Vector3(0.04f, 0.07f, 0.04f), Dark);
+                    Part(Box, t, new Vector3(0, 1.97f, 0.02f), new Vector3(0.55f, 0.03f, 0.10f), Hex("e63946")).AddComponent<Spin>(); break;
+                case "chef": Part(Tin, t, new Vector3(0, 1.69f, 0.02f), new Vector3(0.60f, 0.09f, 0.58f), Color.white); break;
+                case "wizard": Part(Tin, t, new Vector3(0, 1.66f, 0.02f), new Vector3(1.05f, 0.025f, 1.0f), Hex("5b3fc4")); Part(Tin, t, new Vector3(0, 1.72f, 0.02f), new Vector3(0.62f, 0.045f, 0.62f), gold); break;
+                case "crown":
+                    Part(Tin, t, new Vector3(0, 1.74f, 0.02f), new Vector3(0.52f, 0.08f, 0.52f), gold);
+                    for (int i = 0; i < 6; i++) { float a = i * 1.047f; Part(Ball, t, new Vector3(Mathf.Cos(a) * 0.23f, 1.88f, 0.02f + Mathf.Sin(a) * 0.23f), new Vector3(0.10f, 0.20f, 0.10f), i % 2 == 0 ? gold : Hex("d62839")); }
+                    break;
+                case "nightcap": Part(Tin, t, new Vector3(0, 1.66f, 0), new Vector3(0.70f, 0.06f, 0.68f), Color.white); break;
+                case "shades": foreach (int s in new[] { -1, 1 }) Part(Ball, t, new Vector3(0.20f * s, 1.31f, 0.50f), new Vector3(0.32f, 0.26f, 0.08f), Dark); Part(Box, t, new Vector3(0, 1.34f, 0.52f), new Vector3(0.14f, 0.04f, 0.04f), Dark); break;
+                case "monocle": Part(Ball, t, new Vector3(0.20f, 1.31f, 0.50f), new Vector3(0.30f, 0.30f, 0.05f), gold); break;
+                case "bandana": Part(Tin, t, new Vector3(0, 1.50f, 0.05f), new Vector3(1.02f, 0.05f, 0.86f), Hex("d62839")); break;
+                case "scarf": Part(Tin, t, new Vector3(0, 0.98f, 0.02f), new Vector3(0.78f, 0.08f, 0.74f), Hex("e63946")); break;
+                case "bell": Part(Tin, t, new Vector3(0, 0.96f, 0.02f), new Vector3(0.76f, 0.03f, 0.72f), Hex("d62839")); break;
+                case "chain": Part(Tin, t, new Vector3(0, 0.95f, 0.02f), new Vector3(0.77f, 0.03f, 0.74f), gold); break;
+                case "medal": Part(Tin, t, new Vector3(0, 0.95f, 0.02f), new Vector3(0.77f, 0.03f, 0.74f), Hex("2f8fe8")); break;
+                case "ribbon": foreach (int s in new[] { -1, 1 }) Part(Ball, t, new Vector3(0.16f + 0.12f * s, 0.74f, -0.98f), new Vector3(0.22f, 0.16f, 0.10f), Hex("ff7eb6")); break;
+            }
         }
 
         public static GameObject Human(Transform parent)

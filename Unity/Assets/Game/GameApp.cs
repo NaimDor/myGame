@@ -7,7 +7,7 @@ namespace RaccoonRush.Game
     /// <summary>Starts itself in any scene: menu, 3-minute match against bots, results, again.</summary>
     public sealed class GameApp : MonoBehaviour
     {
-        enum Screens { Menu, Countdown, Playing, Results }
+        enum Screens { Menu, Wardrobe, Countdown, Playing, Results }
         const int Me = 0;
         static readonly string[] Names = { "You", "Bandit", "Mochi", "Trashley" };
         static readonly string[] GadgetNames = { "Throw loot", "Pillow", "Squeaky toy", "Banana", "Pots", "Tomato", "Stinky sock", "Glue", "Fake loot" };
@@ -17,6 +17,7 @@ namespace RaccoonRush.Game
         Screens _screen = Screens.Menu; Match _match; MatchView _view; Bot[] _bots; readonly PlayerInput[] _inputs = new PlayerInput[4];
         readonly Controls _controls = new Controls(); float _clock, _count, _bannerLeft, _resultsAt; string _banner = ""; Camera _cam; Light _light; int _best; int _daily = NoDaily; bool _newBest;
         const int NoDaily = int.MinValue;   // otherwise the number of the daily house being played
+        Wardrobe _wardrobe; Wardrobe.Reward _reward; int _page;
         GUIStyle _text; Texture2D _disc;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -30,15 +31,25 @@ namespace RaccoonRush.Game
             _light = new GameObject("Moon").AddComponent<Light>(); _light.type = LightType.Directional; _light.intensity = 1.15f;
             _light.shadows = LightShadows.Soft; _light.transform.rotation = Quaternion.Euler(52, -35, 0); _light.color = Color.white;
             RenderSettings.ambientLight = new Color(0.42f, 0.44f, 0.58f);
-            _disc = MakeDisc(); NewMatch();
+            _disc = MakeDisc(); _wardrobe = Wardrobe.Load(PlayerPrefs.GetString("wardrobe", "")); NewMatch();
         }
 
         void NewMatch()
         {
             _view?.Dispose(); ulong seed = _daily != NoDaily ? DailyHouse.Seed(_daily) : (ulong)System.DateTime.UtcNow.Ticks;
             _match = new Match(seed); _bots = Enumerable.Range(0, 4).Select(i => new Bot(i, seed, 0.55f)).ToArray();
-            _view = new MatchView(_match, _cam, _light, Me); _clock = 0; _bannerLeft = 0; _controls.Reset();
+            _view = new MatchView(_match, _cam, _light, Me, Outfits(seed)); _clock = 0; _bannerLeft = 0; _controls.Reset();
         }
+
+        /// <summary>Yours, and a random one for each bot so the shop advertises itself.</summary>
+        System.Collections.Generic.IEnumerable<Item>[] Outfits(ulong seed)
+        {
+            var rng = new Rng(seed + 99); var all = new System.Collections.Generic.IEnumerable<Item>[4]; all[Me] = _wardrobe.Outfit.ToArray();
+            for (int i = 1; i < 4; i++) all[i] = new[] { Catalog.All[rng.Range(Catalog.All.Length)], Catalog.All[rng.Range(Catalog.All.Length)] }.GroupBy(x => x.Slot).Select(g => g.First()).ToArray();
+            return all;
+        }
+
+        void SaveWardrobe() { PlayerPrefs.SetString("wardrobe", _wardrobe.Save()); PlayerPrefs.Save(); }
 
         void Update()
         {
@@ -64,6 +75,7 @@ namespace RaccoonRush.Game
             string key = _daily != NoDaily ? DailyKey(_daily) : "best"; int before = PlayerPrefs.GetInt(key, 0);
             _newBest = mine > before; if (_newBest) { PlayerPrefs.SetInt(key, mine); PlayerPrefs.Save(); }
             _best = PlayerPrefs.GetInt("best", 0);
+            _reward = _wardrobe.Record(_match, Me, _daily != NoDaily ? _daily : (int?)null); SaveWardrobe();
         }
 
         static string DailyKey(int number) => "daily" + number;
@@ -106,9 +118,12 @@ namespace RaccoonRush.Game
                     if (_best > 0) Label(cx, 50, 4.5f, "Best: " + _best, Color.white);
                     if (Press(cx, 63, "PLAY")) { _daily = NoDaily; Begin(); }
                     if (Press(cx, 81, "DAILY HOUSE")) { _daily = Today; Begin(); }
+                    if (Press(cx + 58 * U, 63, "WARDROBE", 40)) { _screen = Screens.Wardrobe; _page = 0; }
+                    Label(cx + 58 * U, 74, 4, $"{_wardrobe.Shinies} shinies", new Color(1f, 0.82f, 0.25f));
                     int todays = PlayerPrefs.GetInt(DailyKey(Today), 0); var wait = DailyHouse.UntilNext(System.DateTime.UtcNow);
                     Label(cx, 93, 3.6f, (todays > 0 ? $"Today's best: {todays}.  " : "Same house for everyone today.  ") + $"New one in {(int)wait.TotalHours}h {wait.Minutes}m", Color.white);
                     break;
+                case Screens.Wardrobe: WardrobeScreen(cx); break;
                 case Screens.Countdown:
                     Hud(); Label(cx, 45, 24, Mathf.CeilToInt(_count).ToString(), Color.white);
                     Label(cx, 68, 9, TwistNames[(int)_match.Twist], new Color(1f, 0.82f, 0.25f)); Label(cx, 78, 4.5f, TwistHints[(int)_match.Twist], Color.white);
@@ -163,6 +178,38 @@ namespace RaccoonRush.Game
             Disc(_controls.StickOrigin + Vector2.ClampMagnitude(_controls.StickNow - _controls.StickOrigin, Controls.StickRadius), Controls.StickRadius * 0.45f, new Color(1, 1, 1, 0.6f), "");
         }
 
+        void WardrobeScreen(float cx)
+        {
+            const int perPage = 6; int pages = (Catalog.All.Length + perPage - 1) / perPage;
+            Box(new Rect(0, 0, Screen.width, Screen.height), new Color(0.05f, 0.06f, 0.15f, 0.85f));
+            Label(cx, 8, 7, "WARDROBE", new Color(1f, 0.82f, 0.25f)); Label(cx, 16, 4, $"{_wardrobe.Shinies} shinies", Color.white);
+            for (int n = 0; n < perPage && _page * perPage + n < Catalog.All.Length; n++)
+            {
+                Item i = Catalog.All[_page * perPage + n]; float x = cx + (n % 2 == 0 ? -42 : 42) * U, y = 30 + n / 2 * 18; bool worn = _wardrobe.Worn(i.Slot) == i, owned = _wardrobe.Owns(i);
+                string state = worn ? "Wearing (tap to take off)" : owned ? "Tap to wear" : i.Goal != Goal.None ? $"{GoalText(i.Goal)}: {Mathf.Min(_wardrobe.Progress(i.Goal), i.GoalCount)} / {i.GoalCount}" : $"{i.Price} shinies";
+                var r = new Rect(x - 38 * U, (y - 7.5f) * U, 76 * U, 15 * U);
+                Box(r, worn ? new Color(0.20f, 0.60f, 0.35f) : owned ? new Color(0.20f, 0.45f, 0.75f) : _wardrobe.Shinies >= i.Price && i.Goal == Goal.None ? new Color(0.75f, 0.50f, 0.15f) : new Color(0.25f, 0.27f, 0.38f));
+                Label(x, y - 3, 4.6f, i.Name, Color.white); Label(x, y + 3.5f, 3.4f, state, new Color(1, 1, 1, 0.85f));
+                if (GUI.Button(r, GUIContent.none, GUIStyle.none) && (owned ? _wardrobe.Toggle(i) : _wardrobe.Buy(i))) SaveWardrobe();
+            }
+            if (Press(cx - 40 * U, 91, "BACK", 30, 11)) { _screen = Screens.Menu; NewMatch(); }
+            if (Press(cx + 40 * U, 91, $"MORE  {_page + 1}/{pages}", 30, 11)) _page = (_page + 1) % pages;
+        }
+
+        static string GoalText(Goal g)
+        {
+            switch (g)
+            {
+                case Goal.Wins: return "Win matches";
+                case Goal.HumanTrips: return "Trip the human";
+                case Goal.GoldenCans: return "Bank golden trash cans";
+                case Goal.OwnTraps: return "Fall for your own trap";
+                case Goal.Tackles: return "Tackle rivals";
+                case Goal.DailyHouses: return "Finish daily houses";
+                default: return "Play matches";
+            }
+        }
+
         void Results(float cx)
         {
             Box(new Rect(0, 0, Screen.width, Screen.height), new Color(0.05f, 0.06f, 0.15f, 0.75f));
@@ -174,9 +221,11 @@ namespace RaccoonRush.Game
             for (int i = 0; i < 4; i++) Label(cx, 33 + 7 * i, 5.5f, $"{i + 1}.  {Names[rank[i]]}   {_match.Players[rank[i]].Banked}", Art.PlayerColors[rank[i]]);
             Label(cx, 63, 4, Award(), Color.white);
             if (_daily != NoDaily) Label(cx, 69, 4, $"Daily house {_daily}: your best is {PlayerPrefs.GetInt(DailyKey(_daily), 0)}", new Color(1f, 0.82f, 0.25f));
+            string earned = $"+{_reward.Shinies} shinies" + (_reward.DailyBonus ? " (daily bonus!)" : "") + string.Concat(_reward.Unlocked.Select(i => $"   UNLOCKED: {i.Name}!"));
+            Label(cx, 74, 4.2f, earned, new Color(1f, 0.82f, 0.25f));
             if (Time.time - _resultsAt < 0.8f) return;   // stops an accidental tap
-            if (Press(cx + 27 * U, 83, "ONE MORE")) Begin();
-            if (Press(cx - 27 * U, 83, "MENU")) { _daily = NoDaily; _screen = Screens.Menu; }
+            if (Press(cx + 27 * U, 87, "ONE MORE")) Begin();
+            if (Press(cx - 27 * U, 87, "MENU")) { _daily = NoDaily; _screen = Screens.Menu; }
         }
 
         string Award()
@@ -192,9 +241,9 @@ namespace RaccoonRush.Game
             _text.normal.textColor = c; GUI.Label(r, s, _text);
         }
 
-        bool Press(float x, float yUnits, string s)
+        bool Press(float x, float yUnits, string s, float width = 48, float height = 14)
         {
-            var r = new Rect(x - 24 * U, (yUnits - 7) * U, 48 * U, 14 * U); Box(r, new Color(0.2f, 0.65f, 1f)); Label(x, yUnits, 6.5f, s, Color.white);
+            var r = new Rect(x - width / 2 * U, (yUnits - height / 2) * U, width * U, height * U); Box(r, new Color(0.2f, 0.65f, 1f)); Label(x, yUnits, Mathf.Min(6.5f, width / s.Length * 1.3f), s, Color.white);
             return GUI.Button(r, GUIContent.none, GUIStyle.none);
         }
 

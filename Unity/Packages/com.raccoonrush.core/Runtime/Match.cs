@@ -110,7 +110,7 @@ namespace RaccoonRush.Core
             if (p.Carried.Count > 0 && Vec2.Distance(p.Pos, p.Can) < Rules.BankRange)
             {
                 int v = p.CarriedValue; p.Banked += v;
-                foreach (int k in p.Carried) if (k != LootKind.Golden) _lootTimers.Add(Rules.LootRespawn);
+                foreach (int k in p.Carried) if (k == LootKind.Golden) p.GoldenBanked++; else _lootTimers.Add(Rules.LootRespawn);
                 p.Carried.Clear(); Emit(EventKind.Banked, p.Pos, p.Id, value: v);
             }
         }
@@ -366,7 +366,7 @@ namespace RaccoonRush.Core
             Loot.Add(new Loot { Id = _nextId++, Kind = kind, Pos = at, GrabDelay = 0.4f }); Emit(EventKind.Dropped, at, value: kind);
         }
 
-        void TripHuman(int by) { Human.Trip = Rules.HumanTripTime; Emit(EventKind.HumanTripped, Human.Pos, by); }
+        void TripHuman(int by) { Players[by].HumanTrips++; Human.Trip = Rules.HumanTripTime; Emit(EventKind.HumanTripped, Human.Pos, by); }
         void Lure(Vec2 at)
         {
             if (Human.Awake) { Human.LurePos = at; Human.LureLeft = Rules.LureTime; }
