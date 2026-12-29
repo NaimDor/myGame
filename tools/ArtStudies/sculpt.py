@@ -1,6 +1,7 @@
 # Lighter raccoon designs: each is one continuous skin, sculpted from blended shapes, not separate parts.
 #   python sculpt.py -- toy OUT.png PERCENT SAMPLES DESIGN [voxel]     standing next to running
 #   python sculpt.py -- toy OUTDIR PERCENT SAMPLES gallop DESIGN [voxel] [frames]    looping run
+#   python sculpt.py -- toy OUTDIR PERCENT SAMPLES clip CLIP [voxel] [frames]        one move from clips.py
 # Needs Python 3.11 with bpy 4.2, numpy and scikit-image.
 import os, sys, math
 import numpy as np
@@ -95,13 +96,13 @@ def pose_run(d,ph):
 def tail_r(d): W=.112*d['tailw']; return lambda t:W*(.40+.60*np.clip(t/.35,0,1)**.8)*np.sqrt(np.clip(1-np.clip((t-.62)/.385,0,1)**2.2,1e-4,1))+.004
 def field(d,J,P,torso=False):
     s=d['slim']; ar=.052*(s**.4)
-    b=ell(P,J['pelvis'],J['pr']); b=smin(b,ell(P,J['chest'],J['cr']),.16)
-    if J['quad']: b=smin(b,ell(P,J['mid'],(.135*s,.24,.135)),.10)
-    else: b=smin(b,ell(P,(J['pelvis']+J['chest'])/2+V3(0,-.015,-.03),(.160*s,.145*s,.18)),.10)
+    w=J.get('w',1. if J['quad'] else 0.); pe,ch=J['pelvis'],J['chest']; Mt=rotm(J.get('te',(0,0,0)))
+    if w<1: Q=(P-pe)@Mt; cl=(ch-pe)@Mt; b=smin(ell(Q,(0,0,0),(.185*s,.165*s,.185)),ell(Q,cl,(.150*s,.130*s,.170)),.16); b=smin(b,ell(Q,cl/2+V3(0,-.015,-.03),(.160*s,.145*s,.18)),.10)
+    if w>0: b2=smin(ell(P,pe,(.158*s,.185,.160*s**.5)),ell(P,ch,(.140*s,.185,.155*s**.5)),.16); b2=smin(b2,ell(P,J['mid'],(.135*s,.24,.135)),.10); b=b2 if w>=1 else b*(1-w)+b2*w
     b=smin(b,cone(P,J['chest'],J['neck'],.115*s,.095),.07)
     if torso: return b
     fl=d['fluff']; nk=J['neck']
-    for k in (() if J['quad'] else (-1,0,1)): b=smin(b,cone(P,nk+V3(.035*k,-.055,-.045),nk+V3(.055*k,-.125-.02*fl,-.12-.05*fl-.02*(k==0)),.042,.004),.05)
+    for k in (() if w>.98 else (-1,0,1)): q0=nk+Mt@V3(.035*k,-.055,-.045); b=smin(b,cone(P,q0,q0+(Mt@V3(.020*k,-.070-.02*fl,-.075-.05*fl-.02*(k==0)))*max(.05,1-w),.042*(1-.6*w),.004),.05)
     limbs=[]
     for hip,kn,an,toe in J['legs']:
         l=smin(cone(P,hip,kn,.110*s**.5,.062),cone(P,kn,an,.060,.040),.05); mid=(hip+kn)/2; l=smin(l,ell(P,hip+(kn-hip)*.30,(.095*s**.5,.115,.120)),.06)
@@ -110,7 +111,7 @@ def field(d,J,P,torso=False):
         limbs.append(l); b=smin(b,l,.075)
     for sh,el,wr,hd in J['arms']:
         l=smin(cone(P,sh,el,ar*1.28,ar*.92),cone(P,el,wr,ar*.92,ar*.68),.04); l=smin(l,cone(P,el,el+nv(el-wr)*.03+V3(0,.045,-.03)*fl,.030,.004),.03)
-        pc=wr+hd*.035; l=smin(l,ell(P,pc,(.040,.042,.040)),.03); sd=nv(np.cross(hd,(0,.35,1)) if not J['quad'] else V3(1,0,0)); up=nv(np.cross(hd,sd))
+        pc=wr+hd*.035; l=smin(l,ell(P,pc,(.040,.042,.040)),.03); sx=V3(1,0,0)-hd*hd[0]; sd=nv(sx if J['quad'] or (J.get('clip') and abs(hd[0])<.9) else np.cross(hd,(0,.35,1))); up=nv(np.cross(hd,sd))
         for k in (-1.5,-.5,.5,1.5): l=smin(l,cone(P,pc+sd*.017*k+hd*.015,pc+sd*.027*k+hd*(.078-.006*abs(k)),.0165,.0125),.012)
         limbs.append(l); b=smin(b,l,.055)
     C=spline(J['tail'],22); b=smin(b,chain(P,C,tail_r(d)),.06)
@@ -130,8 +131,9 @@ def skin(d,J,vox,parent):
     t0=vs[fs[:4000]]; fn=np.cross(t0[:,1]-t0[:,0],t0[:,2]-t0[:,0]); fs=fs if (fn*gr[fs[:4000,0]]).sum()>0 else fs[:,::-1]      # faces point outwards
     # colours
     F,K,L=[np.array(hx(d[k])[:3]) for k in ('fur','dark','light')]; c=np.repeat(F[None],len(vs),0)
-    if J['quad']: m=np.clip((-gr[:,2]-.45)/.25,0,1)*np.clip((.105*d['slim']-np.abs(vs[:,0]))/.03,0,1)*(vs[:,2]>.2)
-    else: q=(vs-(J['chest']*.45+J['pelvis']*.55)); m=(1-seg(.10,np.hypot(q[:,0]/(.122*d['slim']),(q[:,2]-.01)/.285))[:,0])*np.clip(-gr[:,1]/.3,0,1)
+    w=J.get('w',1. if J['quad'] else 0.); Mt=rotm(J.get('te',(0,0,0)))
+    m=w*np.clip((-gr[:,2]-.45)/.25,0,1)*np.clip((.105*d['slim']-np.abs(vs[:,0]))/.03,0,1)*(vs[:,2]>.2)
+    q=(vs-(J['chest']*.45+J['pelvis']*.55))@Mt; m=np.maximum(m,(1-w)*(1-seg(.10,np.hypot(q[:,0]/(.122*d['slim']),(q[:,2]-.01)/.285))[:,0])*np.clip(-(gr@Mt)[:,1]/.3,0,1))
     c=c*(1-m[:,None])+L*m[:,None]; body=field(d,J,vs); hd_=head_sdf(d,loc(vs))*hs; tor=field(d,J,vs,True)
     for limb,st in [(l,.10) for l in J['legs']]+[(x,.22) for x in J['arms']]:
         p=[limb[0],limb[1],limb[2],limb[3] if st==.10 else limb[2]+limb[3]*.12]; e_,t=chain(vs,p,lambda t:.05*np.ones_like(t) if hasattr(t,'shape') else .05,True); m=np.clip((t-(.44 if st==.22 else .50))/.12,0,1); m=m*m*(3-2*m)*np.clip((tor-e_)/.018+.6,0,1)*np.clip((.075-e_)/.02,0,1); c=c*(1-m[:,None])+K*m[:,None]
@@ -165,13 +167,13 @@ def face(d,J,parent):
     else: line([(-.66,z0+.006),(-.36,z0-.012),(0,z0),(.36,z0-.012),(.66,z0+.006)])
     if d['mouth']=='open': y=hit(0,z0-.020); ball((0,y+.004,z0-.022),(sw*.34,.016,.020),mat('7c2338',.5),H); ball((0,y-.006,z0-.030),(sw*.22,.010,.009),mat('ff8fa3',.4),H)
 def scarf(d,J,ph,parent):
-    m=mat(d['scarf'],.6); n=J['neck']; r=.105*(d['slim']**.3); q=J['quad']; tilt=.85 if q else .10
+    m=mat(d['scarf'],.6); n=J['neck']; r=.105*(d['slim']**.3); w=J.get('w',1. if J['quad'] else 0.); q=J['quad'] and J.get('fly',True); tilt=.10+.75*w+.6*J.get('te',(0,))[0]*(1-w); sw=J.get('sw',0)
     ring=[]
     for i in range(49): u=i/48*tau; p=V3(math.cos(u)*r*1.02,math.sin(u)*r*1.0,0); ring.append(tuple(n+(rotm((tilt,0,0))@p)+V3(0,-.005,.012+.006*math.sin(3*u))))
     tube(ring,lambda t:.034,m,parent,None,160)
     b=n+rotm((tilt,0,0))@V3(.055,r*1.0,.01)
     if q: ends=[[b,b+V3(.03,.13,.05+.03*math.sin(ph)),b+V3(.05,.27,.045+.05*math.sin(ph-1)),b+V3(.06,l,.05+.07*math.sin(ph-2))] for l in (.40,)]+[[b,b+V3(-.03,.12,.07+.03*math.sin(ph+.6)),b+V3(-.03,.29,.09+.05*math.sin(ph-.6))]]
-    else: b=n+V3(.07,-r*.92,-.01); ends=[[b,b+V3(.02,-.045,-.07),b+V3(.03,-.035,-.17)],[b,b+V3(.055,-.03,-.06),b+V3(.085,-.015,-.13)]]
+    else: b=n+V3(.07,-r*.92,-.01); ends=[[b,b+V3(.02+.3*sw,-.045,-.07),b+V3(.03+sw,-.035+J.get('sb',0),-.17+abs(sw)*.4)],[b,b+V3(.055+.3*sw,-.03,-.06),b+V3(.085+.8*sw,-.015+J.get('sb',0),-.13+abs(sw)*.3)]]
     for E in ends:
         C=spline(E,26); vs=[];fs=[]
         for i,p in enumerate(C):
@@ -189,7 +191,7 @@ def camera(loc,aim,lens,w,h):
     S.render.engine='CYCLES'; S.cycles.samples=SPP; S.cycles.use_denoising=True; S.cycles.denoiser='OPENIMAGEDENOISE'; S.cycles.max_bounces=5; S.render.resolution_x,S.render.resolution_y,S.render.resolution_percentage=w,h,PCT
     S.view_settings.view_transform='AgX'; S.view_settings.look='AgX - Medium High Contrast'; S.view_settings.exposure=.45; W=bpy.data.worlds.new('w'); S.world=W; W.use_nodes=True; bg=W.node_tree.nodes['Background']; bg.inputs[0].default_value=(.10,.15,.40,1); bg.inputs[1].default_value=.6
 if os.environ.get('THREADS'): S.render.threads_mode='FIXED'; S.render.threads=int(os.environ['THREADS'])
-if __name__=='__main__' and NAME!='gallop':
+if __name__=='__main__' and NAME not in('gallop','clip'):
     vox=float(a[5]) if len(a)>5 else .009
     make(NAME,None,vox,(-.70,.05,.0),.34); make(NAME,2.95,vox,(.58,.0,.0),-.92)
     box((.08,.03,-.05),(3.0,1.0,.10),mat('b9794f',.35),bev=.04); box((0,0,-.11),(40,40,.02),mat('243056',.7),bev=.001); box((0,5,5),(40,.1,14),mat('2f3f78',.9),bev=.001)
@@ -206,3 +208,4 @@ if NAME=='gallop':     # all the designs running in place over a moving floor; t
         for k,n in enumerate(cast): make(n,(tau*f/N+k*2.3)%tau,vox,((k%3-1)*2.0+(.55 if k//3 else -.25),(1.75 if k//3 else -.15),0),-1.02)
         S.render.filepath=os.path.join(OUT,f'g{f:03d}.png'); bpy.ops.render.render(write_still=True)
     print('DONE gallop')
+if NAME=='clip': exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'clips.py')).read(),'clips','exec'))
