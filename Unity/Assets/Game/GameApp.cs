@@ -10,10 +10,13 @@ namespace RaccoonRush.Game
         enum Screens { Menu, Countdown, Playing, Results }
         const int Me = 0;
         static readonly string[] Names = { "You", "Bandit", "Mochi", "Trashley" };
-        static readonly string[] GadgetNames = { "Throw loot", "Pillow", "Squeaky toy", "Banana", "Pots" };
+        static readonly string[] GadgetNames = { "Throw loot", "Pillow", "Squeaky toy", "Banana", "Pots", "Tomato", "Stinky sock", "Glue", "Fake loot" };
+        static readonly string[] TwistNames = { "", "POWER CUT", "SLIPPERY FLOORS", "GUARD DOG" };
+        static readonly string[] TwistHints = { "", "You can only see what's near you", "Someone waxed the house", "Loot in the garden makes him chase you" };
 
         Screens _screen = Screens.Menu; Match _match; MatchView _view; Bot[] _bots; readonly PlayerInput[] _inputs = new PlayerInput[4];
-        readonly Controls _controls = new Controls(); float _clock, _count, _bannerLeft, _resultsAt; string _banner = ""; Camera _cam; Light _light; int _best;
+        readonly Controls _controls = new Controls(); float _clock, _count, _bannerLeft, _resultsAt; string _banner = ""; Camera _cam; Light _light; int _best; int _daily = NoDaily; bool _newBest;
+        const int NoDaily = int.MinValue;   // otherwise the number of the daily house being played
         GUIStyle _text; Texture2D _disc;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -32,7 +35,7 @@ namespace RaccoonRush.Game
 
         void NewMatch()
         {
-            _view?.Dispose(); ulong seed = (ulong)System.DateTime.UtcNow.Ticks;
+            _view?.Dispose(); ulong seed = _daily != NoDaily ? DailyHouse.Seed(_daily) : (ulong)System.DateTime.UtcNow.Ticks;
             _match = new Match(seed); _bots = Enumerable.Range(0, 4).Select(i => new Bot(i, seed, 0.55f)).ToArray();
             _view = new MatchView(_match, _cam, _light, Me); _clock = 0; _bannerLeft = 0; _controls.Reset();
         }
@@ -58,8 +61,13 @@ namespace RaccoonRush.Game
         void Finish()
         {
             _screen = Screens.Results; _resultsAt = Time.time; int mine = _match.Players[Me].Banked;
-            if (mine > _best) { _best = mine; PlayerPrefs.SetInt("best", mine); PlayerPrefs.Save(); }
+            string key = _daily != NoDaily ? DailyKey(_daily) : "best"; int before = PlayerPrefs.GetInt(key, 0);
+            _newBest = mine > before; if (_newBest) { PlayerPrefs.SetInt(key, mine); PlayerPrefs.Save(); }
+            _best = PlayerPrefs.GetInt("best", 0);
         }
+
+        static string DailyKey(int number) => "daily" + number;
+        static int Today => DailyHouse.Number(System.DateTime.UtcNow);
 
         void Say(string s, float seconds) { _banner = s; _bannerLeft = seconds; }
 
@@ -73,6 +81,9 @@ namespace RaccoonRush.Game
                 case EventKind.Banked when e.Player == Me: Say("+" + e.Value, 1); break;
                 case EventKind.Caught when e.Player == Me: Say("CAUGHT!  -" + e.Value, 1.5f); break;
                 case EventKind.Tackled when e.Other == Me: case EventKind.Hit when e.Other == Me: Say(Names[e.Player] + " got you!", 1.2f); break;
+                case EventKind.Splatted when e.Other == Me: Say(Names[e.Player] + " splatted you!", 1.2f); break;
+                case EventKind.DogBarked when e.Player == Me: Say("WOOF! Run!", 1.2f); break;
+                case EventKind.DogBit when e.Player == Me: Say("The dog got you!", 1.2f); break;
                 case EventKind.TrapSprung when e.Player == Me: Say(e.Other == Me ? "Your own trap!" : Names[e.Other] + "'s trap!", 1.2f); break;
                 case EventKind.TrapSprung when e.Other == Me: Say(Names[e.Player] + " hit your trap!", 1.2f); break;
             }
@@ -93,9 +104,15 @@ namespace RaccoonRush.Game
                     Label(cx, 24, 13, "RACCOON RUSH", new Color(1f, 0.82f, 0.25f));
                     Label(cx, 40, 4.5f, "Grab loot. Bank it at your can. Don't wake the human.", Color.white);
                     if (_best > 0) Label(cx, 50, 4.5f, "Best: " + _best, Color.white);
-                    if (Press(cx, 68, "PLAY")) Begin();
+                    if (Press(cx, 63, "PLAY")) { _daily = NoDaily; Begin(); }
+                    if (Press(cx, 81, "DAILY HOUSE")) { _daily = Today; Begin(); }
+                    int todays = PlayerPrefs.GetInt(DailyKey(Today), 0); var wait = DailyHouse.UntilNext(System.DateTime.UtcNow);
+                    Label(cx, 93, 3.6f, (todays > 0 ? $"Today's best: {todays}.  " : "Same house for everyone today.  ") + $"New one in {(int)wait.TotalHours}h {wait.Minutes}m", Color.white);
                     break;
-                case Screens.Countdown: Hud(); Label(cx, 45, 24, Mathf.CeilToInt(_count).ToString(), Color.white); break;
+                case Screens.Countdown:
+                    Hud(); Label(cx, 45, 24, Mathf.CeilToInt(_count).ToString(), Color.white);
+                    Label(cx, 68, 9, TwistNames[(int)_match.Twist], new Color(1f, 0.82f, 0.25f)); Label(cx, 78, 4.5f, TwistHints[(int)_match.Twist], Color.white);
+                    break;
                 case Screens.Playing: Hud(); Touch(); break;
                 case Screens.Results: Results(cx); break;
             }
@@ -105,6 +122,7 @@ namespace RaccoonRush.Game
 
         void Hud()
         {
+            if (_match.Players[Me].Splat > 0) Splat();
             Rect safe = Screen.safeArea; float cx = Screen.width / 2f; int left = Mathf.CeilToInt(_match.Rules.MatchLength - _match.Time);
             Label(cx, 6, 7, $"{left / 60}:{left % 60:00}", left <= 30 ? new Color(1f, 0.45f, 0.35f) : Color.white);
             float w = 60 * U, n = _match.Noise / _match.Rules.WakeAt;
@@ -119,6 +137,19 @@ namespace RaccoonRush.Game
             var me = _match.Players[Me];
             if (me.CarriedValue > 0) Label(cx, 92, 5, $"Carrying {me.CarriedValue}", new Color(1f, 0.85f, 0.3f));
             if (_bannerLeft > 0) Label(cx, 30, 8, _banner, Color.white);
+        }
+
+        /// <summary>Tomato over the middle of the screen, sliding down. The buttons stay visible.</summary>
+        void Splat()
+        {
+            float left = _match.Players[Me].Splat, fade = Mathf.Clamp01(left * 2), slide = (_match.Rules.SplatTime - left) * 6 * U;
+            var red = new Color(0.88f, 0.14f, 0.10f, 0.94f * fade); Vector2 c = new Vector2(Screen.width / 2f, 52 * U - slide);
+            Disc(c, 27 * U, red, "");
+            for (int i = 0; i < 9; i++)
+            {
+                float a = i * 0.698f, far = (25 + 9 * Mathf.Repeat(i * 0.618f, 1)) * U;
+                Disc(c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * far, (6 + 7 * Mathf.Repeat(i * 0.382f, 1)) * U, red, "");
+            }
         }
 
         void Touch()
@@ -139,10 +170,13 @@ namespace RaccoonRush.Game
             Label(cx, 12, 10, mine == 0 ? "YOU WIN!" : "You came " + new[] { "1st", "2nd", "3rd", "4th" }[mine], new Color(1f, 0.82f, 0.25f));
             // Always name the nearest rival: that gap is the reason to play again.
             string near = mine == 0 ? $"{score - _match.Players[rank[1]].Banked} ahead of {Names[rank[1]]}" : $"Only {_match.Players[rank[mine - 1]].Banked - score} behind {Names[rank[mine - 1]]}";
-            Label(cx, 22, 4.5f, near + (score >= _best && score > 0 ? "   New best!" : ""), Color.white);
+            Label(cx, 22, 4.5f, near + (_newBest ? "   New best!" : ""), Color.white);
             for (int i = 0; i < 4; i++) Label(cx, 33 + 7 * i, 5.5f, $"{i + 1}.  {Names[rank[i]]}   {_match.Players[rank[i]].Banked}", Art.PlayerColors[rank[i]]);
-            Label(cx, 65, 4, Award(), Color.white);
-            if (Time.time - _resultsAt > 0.8f && Press(cx, 82, "ONE MORE")) Begin();   // the pause stops an accidental tap
+            Label(cx, 63, 4, Award(), Color.white);
+            if (_daily != NoDaily) Label(cx, 69, 4, $"Daily house {_daily}: your best is {PlayerPrefs.GetInt(DailyKey(_daily), 0)}", new Color(1f, 0.82f, 0.25f));
+            if (Time.time - _resultsAt < 0.8f) return;   // stops an accidental tap
+            if (Press(cx + 27 * U, 83, "ONE MORE")) Begin();
+            if (Press(cx - 27 * U, 83, "MENU")) { _daily = NoDaily; _screen = Screens.Menu; }
         }
 
         string Award()

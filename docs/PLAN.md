@@ -19,6 +19,7 @@ Each one ends with a TestFlight build. Don't start the next until its question i
 - The rules package never references Unity. The phone, the bots and the server run the same code.
 - Clients send only stick and button input. The server decides everything else, so scores can't be faked.
 - Houses are generated from a seed (`HouseGenerator.cs`). Only the seed is sent, and every player builds the same house. One quarter is random and mirrored, so no corner has an advantage.
+- The daily house depends on `HouseGenerator`, `Rng` and the order of random calls in `Match`. Once the game is live, changing them changes that day's house for updated players only, so ship such changes with a version check.
 - Balance numbers live in `Rules.cs`. Run BalanceSim after changing them.
 - Placeholder art lives in `Art.cs`. Real art replaces those methods without touching gameplay.
 

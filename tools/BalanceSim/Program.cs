@@ -30,11 +30,16 @@ Console.WriteLine($"Tackles {Avg(x => x.Tackles):0.0}   throws that hit {Avg(x =
 Console.WriteLine($"Golden item banked       {Avg(x => x.Golden ? 100 : 0):0}%");
 var w = r.Select(x => x.Wakes).OrderBy(x => x).ToArray(); var sc = r.Select(x => x.Scores.Max()).OrderBy(x => x).ToArray();
 Console.WriteLine($"Spread between houses    winning score {sc[n / 20]}-{sc[n * 19 / 20]}, human wakes {w[n / 20]}-{w[n * 19 / 20]} (middle 90%)");
-Console.WriteLine("Wins by corner           " + string.Join("  ", Enumerable.Range(0, 4).Select(c => $"{Avg(x => x.Winner == c ? 100 : 0):0}%")));
+Console.WriteLine($"Splats {Avg(x => x.Splats):0.0}   dog bites {Avg(x => x.Bites):0.0} (guard dog matches only: {r.Where(x => x.Twist == Twist.GuardDog).Average(x => x.Bites):0.0})");
+foreach (var g in r.GroupBy(x => x.Twist).OrderBy(g => g.Key))
+    Console.WriteLine($"  {g.Key,-15} {g.Count(),5} matches   winner {g.Average(x => x.Scores.Max()):0}   wakes {g.Average(x => x.Wakes):0.0}   caught {g.Average(x => x.Caught):0.0}   comebacks {g.Average(x => x.Comeback ? 100 : 0):0}%");
+Console.WriteLine("Sprung per match:  " + string.Join("  ", new[] { Gadget.BananaPeel, Gadget.PotsOnString, Gadget.GluePuddle, Gadget.FakeLoot }.Select(k => $"{k} {Avg(x => x.ByTrap[(int)k]):0.0}")));
+Console.WriteLine("Wins by corner           " + string.Join("  ", Enumerable.Range(0, 4).Select(c => $"{Avg(x => x.Corner == c ? 100 : 0):0}%")));
+Console.WriteLine("Wins by player           " + string.Join("  ", Enumerable.Range(0, 4).Select(c => $"{Avg(x => x.Winner == c ? 100 : 0):0}%")));
 
 class Result
 {
-    public int[] Scores; public int Winner, Gap, LeadChanges, Wakes, Caught, Tackles, Hits, Traps, Trips; public float FirstWake; public bool Comeback, Golden;
+    public int[] Scores; public int Winner, Gap, LeadChanges, Wakes, Caught, Tackles, Hits, Traps, Trips, Corner, Splats, Bites; public int[] ByTrap = new int[9]; public Twist Twist; public float FirstWake; public bool Comeback, Golden;
     public static Result Play(ulong seed)
     {
         var m = new Match(seed); var bots = Enumerable.Range(0, 4).Select(i => new Bot(i, seed)).ToArray(); var o = new Result();
@@ -50,7 +55,9 @@ class Result
                 case EventKind.Caught: o.Caught++; break;
                 case EventKind.Tackled: o.Tackles++; break;
                 case EventKind.Hit: o.Hits++; break;
-                case EventKind.TrapSprung: o.Traps++; break;
+                case EventKind.TrapSprung: o.Traps++; o.ByTrap[e.Value]++; break;
+                case EventKind.Splatted: o.Splats++; break;
+                case EventKind.DogBit: o.Bites++; break;
                 case EventKind.HumanTripped: o.Trips++; break;
                 case EventKind.Banked: goldenHeld |= had[e.Player]; break;
             }
@@ -58,7 +65,7 @@ class Result
             if (m.Players[now].Banked > 0 && now != leader) { if (leader >= 0) o.LeadChanges++; leader = now; }
             if (late < 0 && m.Time >= m.Rules.GoldenAt) late = now;
         }
-        var rank = m.Ranking(); o.Scores = m.Players.Select(p => p.Banked).ToArray(); o.Winner = rank[0]; o.Golden = goldenHeld;
+        o.Twist = m.Twist; var rank = m.Ranking(); o.Scores = m.Players.Select(p => p.Banked).ToArray(); o.Winner = rank[0]; o.Corner = m.House.Cans.IndexOf(m.Players[rank[0]].Can); o.Golden = goldenHeld;
         o.Gap = o.Scores[rank[0]] - o.Scores[rank[1]]; o.Comeback = late != rank[0]; return o;
     }
 }

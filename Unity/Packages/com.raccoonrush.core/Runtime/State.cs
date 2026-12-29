@@ -13,6 +13,11 @@ namespace RaccoonRush.Core
         public Gadget Held;
         public int Banked;
         public float Stun, Protected, DashLeft, DashCooldown;
+        /// <summary>Glued to the floor: can't move, can still throw.</summary>
+        public float Stuck;
+        /// <summary>Tomato on the screen.</summary>
+        public float Splat;
+        public Vec2 Vel;
         public Vec2 Knock;
         public int Tackles, TrapHits, OwnTrapHits, TimesCaught;
 
@@ -23,9 +28,18 @@ namespace RaccoonRush.Core
 
     public sealed class Loot { public int Id, Kind; public Vec2 Pos; public float GrabDelay; }
     public sealed class Pickup { public Gadget Kind; public Vec2 Pos; public float Respawn; }
-    public sealed class Trap { public int Id, Owner; public Gadget Kind; public Vec2 Pos; public float Arm; }
+    /// <summary>Look is the loot kind a FakeLoot trap pretends to be.</summary>
+    public sealed class Trap { public int Id, Owner, Look; public Gadget Kind; public Vec2 Pos; public float Arm; }
     /// <summary>A thrown gadget, or thrown loot when LootKind is 0 or more.</summary>
     public sealed class Projectile { public int Id, Owner, LootKind = -1; public Gadget Kind; public Vec2 Pos, Dir; public float Left; }
+
+    public sealed class Cloud { public int Id; public Vec2 Pos; public float Left; }
+
+    /// <summary>Patrols the garden and goes for raccoons carrying loot. Never enters the house.</summary>
+    public sealed class Dog
+    {
+        public Vec2 Pos, LurePos; public int Target = -1, Waypoint; public float ChaseLeft, Rest, Trip, LureLeft;
+    }
 
     public sealed class Human
     {
@@ -36,7 +50,8 @@ namespace RaccoonRush.Core
     public enum EventKind
     {
         Grabbed, Dropped, Banked, GadgetTaken, Dashed, Tackled, Thrown, Hit, Squeaked, TrapPlaced,
-        TrapSprung, HumanWoke, HumanSlept, HumanTripped, Caught, GoldenAppeared, MatchEnded
+        TrapSprung, HumanWoke, HumanSlept, HumanTripped, Caught, GoldenAppeared, MatchEnded,
+        Splatted, SockBurst, DogBarked, DogBit, DogTripped
     }
 
     /// <summary>Something the client should show or play a sound for.</summary>

@@ -8,10 +8,10 @@ public class MatchTests
     static readonly PlayerInput Idle = new PlayerInput();
 
     /// <summary>Two players, nothing lying around, so each test sets up only what it needs.</summary>
-    static Match Empty(Action<Rules> tweak = null)
+    static Match Empty(Action<Rules> tweak = null, Twist twist = Twist.None)
     {
         var r = new Rules { LootCount = 0 }; tweak?.Invoke(r);
-        var m = new Match(1, 2, r, new House(House.Suburban)); m.Pickups.Clear(); return m;
+        var m = new Match(1, 2, r, new House(House.Suburban), twist); m.Pickups.Clear(); return m;
     }
     static void Run(Match m, float seconds, PlayerInput a = default, PlayerInput b = default)
     { for (int i = 0; i < seconds * Rules.TickRate; i++) m.Tick(new[] { a, b }); }
@@ -137,6 +137,99 @@ public class MatchTests
     {
         var m = Empty(); m.Players[0].Pos = new Vec2(8, 2); Run(m, 1, Go(1e9f, 0)); Assert.InRange(m.Players[0].Pos.X, 12, 13.5f);
         Run(m, 0.1f, Go(float.NaN, float.PositiveInfinity)); Assert.False(float.IsNaN(m.Players[0].Pos.X));
+    }
+
+    static Match Throw(Gadget g, Action<Match> setup = null)
+    {
+        var m = Empty(); FaceOff(m, 4); m.Players[0].Held = g; setup?.Invoke(m);
+        m.Tick(new[] { Go(1, 0, gadget: true), Idle }); Run(m, 0.6f); return m;
+    }
+
+    [Fact] public void Tomato_blinds_for_two_seconds_without_stopping_or_robbing()
+    {
+        var m = Throw(Gadget.Tomato, x => x.Players[1].Carried.Add(1)); var v = m.Players[1];
+        Assert.True(v.Splat > 0); Assert.Equal(0, v.Stun); Assert.Single(v.Carried); Run(m, 2); Assert.Equal(0, v.Splat);
+    }
+
+    [Fact] public void Sock_cloud_slows_everyone_inside_then_clears()
+    {
+        var m = Throw(Gadget.StinkySock); Assert.Single(m.Clouds);
+        var v = m.Players[1]; v.Pos = m.Clouds[0].Pos; float x = v.Pos.X; Run(m, 0.3f, b: Go(1, 0));
+        Assert.InRange(v.Pos.X - x, 0.6f, 0.9f); Run(m, 5); Assert.Empty(m.Clouds);
+    }
+
+    [Fact] public void Glue_holds_longer_with_more_loot_and_never_robs()
+    {
+        float Held(params int[] load)
+        {
+            var m = Empty(); var p = m.Players[0]; p.Pos = new Vec2(10, 2); p.Carried.AddRange(load);
+            m.Traps.Add(new Trap { Owner = 1, Kind = Gadget.GluePuddle, Pos = p.Pos }); Run(m, 0.05f);
+            Assert.Equal(load.Length, p.Carried.Count); float s = p.Stuck; Vec2 at = p.Pos; Run(m, 0.3f, Go(1, 0)); Assert.Equal(at, p.Pos); return s;
+        }
+        Assert.True(Held(4, 4) > Held(0) + 0.5f);
+    }
+
+    [Fact] public void You_can_throw_while_glued()
+    {
+        var m = Empty(); FaceOff(m, 4); m.Players[0].Stuck = 1; m.Players[0].Held = Gadget.Pillow;
+        m.Tick(new[] { Go(1, 0, gadget: true), Idle }); Assert.Single(m.Projectiles);
+    }
+
+    [Fact] public void Fake_loot_pops_on_grab_but_does_not_fool_the_human()
+    {
+        var m = Empty(r => r.QuietPerSecond = 0); var p = m.Players[0]; p.Pos = new Vec2(10, 2); p.Carried.AddRange(new[] { 1, 1 });
+        m.Traps.Add(new Trap { Owner = 1, Kind = Gadget.FakeLoot, Look = 4, Pos = new Vec2(10.7f, 2) }); Run(m, 0.05f);
+        Assert.True(p.Stun > 0); Assert.Single(p.Carried); Assert.Empty(m.Traps); Assert.True(m.Noise > 5);
+        var h = Empty(r => { r.QuietPerSecond = 0; r.WakeAt = 0; }); Run(h, 0.05f);
+        h.Traps.Add(new Trap { Owner = 0, Kind = Gadget.FakeLoot, Pos = h.Human.Pos }); Run(h, 0.05f); Assert.Single(h.Traps);
+    }
+
+    [Fact] public void Slippery_floors_keep_you_sliding_indoors_only()
+    {
+        float Slide(Twist t, Vec2 from)
+        {
+            var m = Empty(null, t); var p = m.Players[0]; p.Pos = from; Run(m, 0.6f, Go(1, 0)); float x = p.Pos.X; Run(m, 0.5f); return p.Pos.X - x;
+        }
+        var indoors = new Vec2(6, 10.5f); var garden = new Vec2(8, 2);
+        Assert.True(Slide(Twist.SlipperyFloors, indoors) > 0.4f);
+        Assert.Equal(0, Slide(Twist.None, indoors), 3); Assert.Equal(0, Slide(Twist.SlipperyFloors, garden), 3);
+    }
+
+    [Fact] public void Dog_bites_loaded_raccoons_in_the_garden_but_not_beside_their_can()
+    {
+        Raccoon Meet(Vec2 at, params int[] load)
+        {
+            var m = Empty(null, Twist.GuardDog); var p = m.Players[0]; p.Pos = at; p.Carried.AddRange(load); m.Dog.Pos = at + new Vec2(1.5f, 0); Run(m, 1); return p;
+        }
+        Assert.Single(Meet(new Vec2(12, 2), 1, 1, 1).Carried);
+        Assert.Equal(0, Meet(new Vec2(12, 2)).Stun); Assert.Equal(0, Meet(new Vec2(4.2f, 2.5f), 1).Stun);
+        Assert.Null(Empty().Dog);
+    }
+
+    [Fact] public void Dog_patrols_the_whole_garden_and_never_enters_the_house()
+    {
+        for (ulong s = 1; s <= 30; s++)
+        {
+            var m = new Match(s, twist: Twist.GuardDog); var bots = Enumerable.Range(0, 4).Select(i => new Bot(i, s)).ToArray(); var seen = new System.Collections.Generic.HashSet<int>();
+            while (!m.Over)
+            {
+                m.Tick(bots.Select(b => b.Decide(m)).ToArray()); seen.Add(m.Dog.Waypoint);
+                Assert.True(m.House.Garden(m.Dog.Pos), $"seed {s}: dog indoors at {m.Dog.Pos}");
+            }
+            Assert.Equal(4, seen.Count);
+        }
+    }
+
+    [Fact] public void Daily_house_is_shared_for_a_utc_day_and_then_changes()
+    {
+        DateTime At(int day, int hour) => new DateTime(2027, 1, day, hour, 0, 0, DateTimeKind.Utc);
+        Assert.Equal(1, DailyHouse.Number(At(1, 0))); Assert.Equal(1, DailyHouse.Number(At(1, 23))); Assert.Equal(2, DailyHouse.Number(At(2, 0)));
+        Assert.Equal(0, DailyHouse.Number(new DateTime(2026, 12, 31, 12, 0, 0, DateTimeKind.Utc)));
+        Assert.Equal(400, Enumerable.Range(-20, 400).Select(DailyHouse.Seed).Distinct().Count());
+        Match a = new Match(DailyHouse.Seed(5)), b = new Match(DailyHouse.Seed(5));
+        Assert.Equal(Text(a.House), Text(b.House)); Assert.Equal(a.Twist, b.Twist);
+        Assert.Equal(a.Loot.Select(l => (l.Kind, l.Pos.X, l.Pos.Y)), b.Loot.Select(l => (l.Kind, l.Pos.X, l.Pos.Y)));
+        Assert.Equal(4, Enumerable.Range(1, 60).Select(n => new Match(DailyHouse.Seed(n)).Twist).Distinct().Count());
     }
 
     static Match BotMatch(ulong seed, Action<Match> eachTick = null)

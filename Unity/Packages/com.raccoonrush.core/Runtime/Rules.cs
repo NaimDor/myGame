@@ -26,6 +26,16 @@ namespace RaccoonRush.Core
         public int MaxTraps = 2;
         public float GadgetRespawn = 9f;
 
+        public float SplatTime = 2f;
+        public float CloudRadius = 1.8f, CloudTime = 5f, CloudSpeedFactor = 0.5f;
+        public float GlueTime = 0.8f, GluePerWeight = 0.1f, GlueMax = 2.2f;
+        public float FakeNoise = 8f;
+
+        // Twists
+        public float DarkHumanSight = 4f, DarkSight = 9f;
+        public float IceGrip = 0.09f;   // share of the wanted speed gained each tick
+        public float DogSpeed = 4.8f, DogSight = 4.5f, DogChase = 3f, DogRest = 4f, DogSafeNearCan = 2.5f, BarkNoise = 8f;
+
         // Noise and the human
         public float WakeAt = 100f;
         public float QuietPerSecond = 2.2f;
@@ -57,5 +67,8 @@ namespace RaccoonRush.Core
         public static readonly int[] Frequency = { 30, 24, 12, 16, 11, 7 };
     }
 
-    public enum Gadget { None, Pillow, SqueakyToy, BananaPeel, PotsOnString }
+    public enum Gadget { None, Pillow, SqueakyToy, BananaPeel, PotsOnString, Tomato, StinkySock, GluePuddle, FakeLoot }
+
+    /// <summary>One rule change that lasts the whole match.</summary>
+    public enum Twist { None, PowerCut, SlipperyFloors, GuardDog }
 }

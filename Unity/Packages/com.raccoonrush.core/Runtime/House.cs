@@ -66,6 +66,9 @@ namespace RaccoonRush.Core
         public bool Solid(int x, int y) => x < 0 || y < 0 || x >= Width || y >= Height || _solid[y * Width + x];
         public bool Solid(Vec2 p) => Solid((int)Math.Floor(p.X), (int)Math.Floor(p.Y));
 
+        /// <summary>Outside the house walls.</summary>
+        public bool Garden(Vec2 p) => p.X < 4 || p.Y < 4 || p.X >= Width - 4 || p.Y >= Height - 4;
+
         /// <summary>Moves a circle, sliding along walls. Steps are short enough not to skip through one.</summary>
         public Vec2 Move(Vec2 from, Vec2 delta, float radius)
         {
@@ -103,10 +106,10 @@ namespace RaccoonRush.Core
         }
 
         /// <summary>Walking distance in tiles from every tile to the target; -1 when unreachable.</summary>
-        public int[] Field(Vec2 target)
+        public int[] Field(Vec2 target, bool gardenOnly = false)
         {
-            int start = Index(target);
-            if (_fields.TryGetValue(start, out var f)) return f;
+            int start = Index(target), key = gardenOnly ? -1 - start : start;
+            if (_fields.TryGetValue(key, out var f)) return f;
             f = new int[_solid.Length];
             for (int i = 0; i < f.Length; i++) f[i] = -1;
             var q = new Queue<int>(); f[start] = 0; q.Enqueue(start);
@@ -117,18 +120,19 @@ namespace RaccoonRush.Core
                 {
                     int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), ny = y + (k == 2 ? 1 : k == 3 ? -1 : 0);
                     if (Solid(nx, ny) || f[ny * Width + nx] >= 0) continue;
+                    if (gardenOnly && !Garden(new Vec2(nx + 0.5f, ny + 0.5f))) continue;
                     f[ny * Width + nx] = f[c] + 1; q.Enqueue(ny * Width + nx);
                 }
             }
-            return _fields[start] = f;
+            return _fields[key] = f;
         }
 
         public int PathLength(Vec2 from, Vec2 to) => Field(to)[Index(from)];
 
         /// <summary>Direction to walk next to reach the target around walls.</summary>
-        public Vec2 Steer(Vec2 from, Vec2 to)
+        public Vec2 Steer(Vec2 from, Vec2 to, bool gardenOnly = false)
         {
-            int[] f = Field(to); int i = Index(from), here = f[i];
+            int[] f = Field(to, gardenOnly); int i = Index(from), here = f[i];
             if (here <= 0) return (to - from).Normalized;
             int x = i % Width, y = i / Width, best = i;
             for (int k = 0; k < 4; k++)

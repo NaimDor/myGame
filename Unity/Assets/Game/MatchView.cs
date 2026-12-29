@@ -11,12 +11,12 @@ namespace RaccoonRush.Game
         sealed class Puff { public GameObject Go; public Vector3 Vel; public float Life; }
 
         readonly Match _m; readonly Transform _root; readonly Camera _cam; readonly int _me;
-        readonly List<Actor> _players = new List<Actor>(); readonly Actor _human;
+        readonly List<Actor> _players = new List<Actor>(); readonly Actor _human, _dog;
         readonly Dictionary<object, GameObject> _things = new Dictionary<object, GameObject>();
         readonly Dictionary<Pickup, Gadget> _pickupKind = new Dictionary<Pickup, Gadget>();
         readonly HashSet<object> _seen = new HashSet<object>(); readonly List<object> _gone = new List<object>();
         readonly List<Puff> _puffs = new List<Puff>();
-        readonly Light _light; float _shake; Vector3 _camPos;
+        readonly Light _light, _torch; readonly bool _dark; float _shake; Vector3 _camPos;
 
         public static Vector3 World(Vec2 p) => new Vector3(p.X, 0, -p.Y);
 
@@ -31,6 +31,14 @@ namespace RaccoonRush.Game
                 Art.Part(PrimitiveType.Cylinder, _root, World(p.Can) + Vector3.up * 0.015f, new Vector3(2.6f, 0.01f, 2.6f), Color.Lerp(Art.PlayerColors[p.Id], Color.black, 0.45f));
             }
             _human = new Actor { Go = Art.Human(_root) }; _human.From = _human.To = World(m.Human.Pos);
+            if (m.Dog != null) { _dog = new Actor { Go = Art.Dog(_root) }; _dog.From = _dog.To = World(m.Dog.Pos); }
+            _dark = m.Twist == Twist.PowerCut; _light.intensity = _dark ? 0.10f : 1.15f;
+            RenderSettings.ambientLight = _dark ? new Color(0.09f, 0.10f, 0.20f) : new Color(0.42f, 0.44f, 0.58f);
+            if (_dark)
+            {
+                _torch = new GameObject("Torch").AddComponent<Light>(); _torch.transform.SetParent(_root, false);
+                _torch.type = LightType.Point; _torch.range = m.Rules.DarkSight; _torch.intensity = 2.6f; _torch.color = new Color(1f, 0.86f, 0.62f);
+            }
             _camPos = CameraGoal();
         }
 
@@ -59,6 +67,7 @@ namespace RaccoonRush.Game
         {
             foreach (var p in _m.Players) Advance(_players[p.Id], World(p.Pos));
             Advance(_human, World(_m.Human.Pos));
+            if (_dog != null) Advance(_dog, World(_m.Dog.Pos));
             foreach (var e in _m.Events)
             {
                 Vector3 at = World(e.Pos) + Vector3.up * 0.5f; bool mine = e.Player == _me || e.Other == _me;
@@ -67,6 +76,9 @@ namespace RaccoonRush.Game
                     case EventKind.Banked: Burst(at, new Color(1f, 0.85f, 0.2f), 12); break;
                     case EventKind.Tackled: case EventKind.Hit: Burst(at, Color.white, 10); if (mine) Bump(0.35f); break;
                     case EventKind.TrapSprung: Burst(at, new Color(1f, 0.6f, 0.2f), 12); if (mine) Bump(0.35f); break;
+                    case EventKind.Splatted: Burst(at, new Color(0.95f, 0.2f, 0.15f), 14); if (mine) Bump(0.3f); break;
+                    case EventKind.SockBurst: Burst(at, new Color(0.66f, 0.82f, 0.3f), 14); break;
+                    case EventKind.DogBit: Burst(at, Color.white, 14); if (mine) Bump(0.5f); break;
                     case EventKind.Caught: Burst(at, Color.red, 16); if (mine) Bump(0.6f); break;
                     case EventKind.HumanWoke: Bump(0.6f); break;
                     case EventKind.GoldenAppeared: Burst(at, new Color(1f, 0.8f, 0.1f), 24); break;
@@ -90,7 +102,8 @@ namespace RaccoonRush.Game
         public void Draw(float blend, float dt)
         {
             foreach (var p in _m.Players) DrawRaccoon(p, _players[p.Id], blend, dt);
-            DrawHuman(blend, dt);
+            DrawHuman(blend, dt); if (_dog != null) DrawDog(blend, dt);
+            if (_torch != null) _torch.transform.localPosition = Vector3.Lerp(_players[_me].From, _players[_me].To, blend) + Vector3.up * 3f;
 
             _seen.Clear();
             foreach (var l in _m.Loot)
@@ -109,8 +122,17 @@ namespace RaccoonRush.Game
             }
             foreach (var t in _m.Traps)
             {
-                var g = Thing(t); if (g == null) g = _things[t] = Art.Gadget(_root, t.Kind);
+                bool fake = t.Kind == Gadget.FakeLoot;
+                var g = Thing(t); if (g == null) g = _things[t] = fake ? Art.Loot(_root, t.Look) : Art.Gadget(_root, t.Kind);
                 g.transform.localPosition = World(t.Pos) + Vector3.up * 0.08f;
+                // Real loot turns slowly; fake loot rocks. Sharp eyes can tell. Your own is easy to recognise.
+                if (fake) g.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(Time.time * 7) * (t.Owner == _me ? 25 : 6));
+            }
+            foreach (var c in _m.Clouds)
+            {
+                var g = Thing(c); if (g == null) g = _things[c] = Art.Cloud(_root, _m.Rules.CloudRadius);
+                g.transform.localPosition = World(c.Pos); g.transform.localScale = Vector3.one * (Mathf.Min(1, c.Left * 2) * (1 + 0.05f * Mathf.Sin(Time.time * 5)));
+                g.transform.localRotation = Quaternion.Euler(0, Time.time * 40, 0);
             }
             foreach (var s in _m.Projectiles)
             {
@@ -173,6 +195,14 @@ namespace RaccoonRush.Game
             }
             if (dir.sqrMagnitude > 1e-5f) t.localRotation = Quaternion.Slerp(t.localRotation, Quaternion.LookRotation(dir), 1 - Mathf.Exp(-10 * dt));
             t.localPosition += Vector3.up * (Mathf.Abs(Mathf.Sin(Time.time * 9)) * 0.14f);
+        }
+
+        void DrawDog(float blend, float dt)
+        {
+            Transform t = _dog.Go.transform; Vector3 dir = _dog.To - _dog.From; bool down = _m.Dog.Trip > 0;
+            t.localPosition = Vector3.Lerp(_dog.From, _dog.To, blend) + Vector3.up * (down ? 0.2f : Mathf.Abs(Mathf.Sin(Time.time * (_m.Dog.Target >= 0 ? 16 : 7))) * 0.12f);
+            if (down) t.localRotation = Quaternion.Euler(0, Time.time * 200, 90);
+            else if (dir.sqrMagnitude > 1e-5f) t.localRotation = Quaternion.Slerp(t.localRotation, Quaternion.LookRotation(dir), 1 - Mathf.Exp(-10 * dt));
         }
 
         void Burst(Vector3 at, Color c, int n)

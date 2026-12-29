@@ -57,6 +57,28 @@ namespace RaccoonRush.Game
             return t.gameObject;
         }
 
+        public static GameObject Dog(Transform parent)
+        {
+            Color coat = new Color(0.72f, 0.48f, 0.28f); var t = new GameObject("Dog").transform; t.SetParent(parent, false);
+            Part(PrimitiveType.Sphere, t, new Vector3(0, 0.50f, 0), new Vector3(0.62f, 0.60f, 1.10f), coat);
+            Part(PrimitiveType.Sphere, t, new Vector3(0, 0.90f, 0.55f), new Vector3(0.52f, 0.50f, 0.50f), coat);
+            Part(PrimitiveType.Sphere, t, new Vector3(0, 0.80f, 0.85f), new Vector3(0.26f, 0.22f, 0.34f), new Color(0.95f, 0.88f, 0.78f));
+            Part(PrimitiveType.Sphere, t, new Vector3(0, 0.86f, 1.02f), Vector3.one * 0.11f, Dark);
+            foreach (int s in new[] { -1, 1 }) Part(PrimitiveType.Sphere, t, new Vector3(0.26f * s, 0.92f, 0.48f), new Vector3(0.14f, 0.40f, 0.24f), Dark);
+            return t.gameObject;
+        }
+
+        public static GameObject Cloud(Transform parent, float radius)
+        {
+            var t = new GameObject("Cloud").transform; t.SetParent(parent, false); Color c = new Color(0.66f, 0.82f, 0.30f);
+            for (int i = 0; i < 9; i++)
+            {
+                float a = i * 0.698f, r = i == 0 ? 0 : radius * 0.72f;
+                Part(PrimitiveType.Sphere, t, new Vector3(Mathf.Cos(a) * r, 0.12f, Mathf.Sin(a) * r), new Vector3(1, 0.35f, 1) * (radius * 0.62f), c);
+            }
+            return t.gameObject;
+        }
+
         public static GameObject Loot(Transform parent, int kind)
         {
             var t = new GameObject("Loot").transform; t.SetParent(parent, false);
@@ -84,6 +106,10 @@ namespace RaccoonRush.Game
                 case Core.Gadget.Pillow: return Part(PrimitiveType.Cube, parent, Vector3.zero, new Vector3(0.6f, 0.2f, 0.42f), Color.white);
                 case Core.Gadget.SqueakyToy: return Part(PrimitiveType.Sphere, parent, Vector3.zero, Vector3.one * 0.38f, new Color(1f, 0.35f, 0.75f));
                 case Core.Gadget.BananaPeel: return Part(PrimitiveType.Sphere, parent, Vector3.zero, new Vector3(0.5f, 0.12f, 0.3f), new Color(1f, 0.92f, 0.20f));
+                case Core.Gadget.Tomato: return Part(PrimitiveType.Sphere, parent, Vector3.zero, new Vector3(0.42f, 0.36f, 0.42f), new Color(0.95f, 0.20f, 0.15f));
+                case Core.Gadget.StinkySock: return Part(PrimitiveType.Capsule, parent, Vector3.zero, new Vector3(0.22f, 0.30f, 0.22f), new Color(0.65f, 0.80f, 0.35f));
+                case Core.Gadget.GluePuddle: return Part(PrimitiveType.Cylinder, parent, Vector3.zero, new Vector3(0.95f, 0.03f, 0.80f), new Color(0.85f, 0.95f, 1f));
+                case Core.Gadget.FakeLoot: return Part(PrimitiveType.Cube, parent, Vector3.zero, Vector3.one * 0.36f, new Color(0.80f, 0.35f, 1f));
                 default: return Part(PrimitiveType.Cylinder, parent, Vector3.zero, new Vector3(0.34f, 0.14f, 0.34f), new Color(0.75f, 0.78f, 0.82f));
             }
         }
