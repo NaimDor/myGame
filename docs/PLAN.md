@@ -1,0 +1,37 @@
+# Production plan
+
+**Quality target:** the polish of the best stylised mobile games: one art style, expressive animation, and feedback on every action. Not photorealism, which would run badly on phones and date quickly.
+
+## Milestones
+
+Each one ends with a TestFlight build. Don't start the next until its question is answered.
+
+| # | Milestone | Question it answers |
+|---|---|---|
+| 1 | Placeholder match against bots | Do friends ask for another round? |
+| 2 | **Visual target:** one finished room, one raccoon, the human, final lighting, sound and effects | Does it look and feel premium at 60 fps on an older iPhone? |
+| 3 | Online: private rooms, then matchmaking with bots filling empty places | Is it fair and smooth on mobile data? |
+| 4 | Content: 3 houses, all gadgets, match twists, 2v2 | Does it stay fresh after 50 matches? |
+| 5 | Progression: den, outfits, crews, weekly heist, rivals, replays | Do people come back the next day? |
+| 6 | Soft launch in one or two countries, then iOS worldwide, then Android | Is it ready to scale? |
+
+## Rules that shape the code
+- The rules package never references Unity. The phone, the bots and the server run the same code.
+- Clients send only stick and button input. The server decides everything else, so scores can't be faked.
+- Balance numbers live in `Rules.cs`. Run BalanceSim after changing them.
+- Placeholder art lives in `Art.cs`. Real art replaces those methods without touching gameplay.
+
+## Getting the premium look
+- **Style:** chunky rounded shapes, big readable silhouettes, warm lamps against blue moonlight.
+- **Rendering:** move to Unity's URP at milestone 2, with baked lighting, soft fake shadows and a small set of shared shaders.
+- **Animation:** the biggest difference between cheap and premium. The raccoon needs a hand-polished set: idle, sneak, waddle, run loaded, dash, slip, stunned, caught, win, lose.
+- **Feedback:** each hit gets a sound, a particle effect, a short pause, a vibration and a facial reaction.
+- **Interface:** custom icons, one typeface, animated transitions.
+
+## Assets on the PC (RTX 5070 Ti)
+1. Generate concept images until one style sheet is approved. Everything else follows it.
+2. Generate 3D drafts of props locally, then clean them up in Blender: fewer polygons, clean UVs, shared textures.
+3. The hero raccoon and the human are modelled and rigged properly, not used straight from a generator.
+4. Record the tool and licence for every asset. Some generators' terms forbid commercial use.
+
+Purchased assets usually can't be published, so the repository must be private before any are added.

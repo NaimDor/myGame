@@ -1,0 +1,26 @@
+name: Tests
+
+# Match rules, client compile check and a balance report. No Unity licence needed.
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet test tests/Core.Tests --nologo
+      - run: dotnet build tools/ClientCheck --nologo
+      - name: Balance report
+        run: |
+          set -o pipefail
+          { echo '```'; dotnet run -c Release --project tools/BalanceSim 2000; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"

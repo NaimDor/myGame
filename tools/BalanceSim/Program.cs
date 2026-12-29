@@ -1,0 +1,52 @@
+// Plays many bot matches and prints how they went, to check balance changes.
+// Usage: dotnet run -c Release --project tools/BalanceSim [matches]
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using RaccoonRush.Core;
+
+int n = args.Length > 0 ? int.Parse(args[0]) : 1000;
+var r = new Result[n];
+Parallel.For(0, n, i => r[i] = Result.Play((ulong)i + 1));
+double Avg(Func<Result, double> f) => r.Average(f);
+Console.WriteLine($"{n} matches");
+Console.WriteLine($"Winning score            {Avg(x => x.Scores.Max()):0}   last place {Avg(x => x.Scores.Min()):0}");
+Console.WriteLine($"Gap between 1st and 2nd  {Avg(x => x.Gap):0}   under 15% of the winner's score in {Avg(x => x.Gap < 0.15 * x.Scores.Max() ? 100 : 0):0}% of matches");
+Console.WriteLine($"Leader at 2:30 loses     {Avg(x => x.Comeback ? 100 : 0):0}%");
+Console.WriteLine($"Lead changes             {Avg(x => x.LeadChanges):0.0}");
+Console.WriteLine($"Human wakes              {Avg(x => x.Wakes):0.0}   first at {r.Where(x => x.FirstWake > 0).Select(x => x.FirstWake).DefaultIfEmpty().Average():0}s");
+Console.WriteLine($"Raccoons caught          {Avg(x => x.Caught):0.0}");
+Console.WriteLine($"Tackles {Avg(x => x.Tackles):0.0}   throws that hit {Avg(x => x.Hits):0.0}   traps sprung {Avg(x => x.Traps):0.0}   human tripped {Avg(x => x.Trips):0.0}");
+Console.WriteLine($"Golden item banked       {Avg(x => x.Golden ? 100 : 0):0}%");
+Console.WriteLine("Wins by corner           " + string.Join("  ", Enumerable.Range(0, 4).Select(c => $"{Avg(x => x.Winner == c ? 100 : 0):0}%")));
+
+class Result
+{
+    public int[] Scores; public int Winner, Gap, LeadChanges, Wakes, Caught, Tackles, Hits, Traps, Trips; public float FirstWake; public bool Comeback, Golden;
+    public static Result Play(ulong seed)
+    {
+        var m = new Match(seed); var bots = Enumerable.Range(0, 4).Select(i => new Bot(i, seed)).ToArray(); var o = new Result();
+        int leader = -1, late = -1; bool goldenHeld = false; var input = new PlayerInput[4];
+        while (!m.Over)
+        {
+            var had = m.Players.Select(p => p.Carried.Contains(LootKind.Golden)).ToArray();
+            for (int i = 0; i < 4; i++) input[i] = bots[i].Decide(m);
+            m.Tick(input);
+            foreach (var e in m.Events) switch (e.Kind)
+            {
+                case EventKind.HumanWoke: if (o.Wakes++ == 0) o.FirstWake = m.Time; break;
+                case EventKind.Caught: o.Caught++; break;
+                case EventKind.Tackled: o.Tackles++; break;
+                case EventKind.Hit: o.Hits++; break;
+                case EventKind.TrapSprung: o.Traps++; break;
+                case EventKind.HumanTripped: o.Trips++; break;
+                case EventKind.Banked: goldenHeld |= had[e.Player]; break;
+            }
+            int now = m.Ranking()[0];
+            if (m.Players[now].Banked > 0 && now != leader) { if (leader >= 0) o.LeadChanges++; leader = now; }
+            if (late < 0 && m.Time >= m.Rules.GoldenAt) late = now;
+        }
+        var rank = m.Ranking(); o.Scores = m.Players.Select(p => p.Banked).ToArray(); o.Winner = rank[0]; o.Golden = goldenHeld;
+        o.Gap = o.Scores[rank[0]] - o.Scores[rank[1]]; o.Comeback = late != rank[0]; return o;
+    }
+}

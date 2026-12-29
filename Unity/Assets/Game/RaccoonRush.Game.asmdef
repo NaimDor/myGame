@@ -1,0 +1,1 @@
+{ "name": "RaccoonRush.Game", "rootNamespace": "RaccoonRush.Game", "references": ["RaccoonRush.Core"], "autoReferenced": true }

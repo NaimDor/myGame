@@ -1,0 +1,18 @@
+bin/
+obj/
+.DS_Store
+# Unity
+Unity/[Ll]ibrary/
+Unity/[Tt]emp/
+Unity/[Ll]ogs/
+Unity/[Uu]ser[Ss]ettings/
+Unity/[Bb]uild*/
+*.csproj.user
+.vs/
+.idea/
+# Signing material must never be committed
+*.p8
+*.p12
+*.mobileprovision
+*.keystore
+*.ulf

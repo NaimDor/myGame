@@ -1,0 +1,7 @@
+{
+  "name": "RaccoonRush.Core",
+  "rootNamespace": "RaccoonRush.Core",
+  "references": [],
+  "autoReferenced": true,
+  "noEngineReferences": true
+}
