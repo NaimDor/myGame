@@ -11,13 +11,14 @@ Each one ends with a TestFlight build. Don't start the next until its question i
 | 1 | Placeholder match against bots | Do friends ask for another round? |
 | 2 | **Visual target:** one finished room, one raccoon, the human, final lighting, sound and effects | Does it look and feel premium at 60 fps on an older iPhone? |
 | 3 | Online: private rooms, then matchmaking with bots filling empty places | Is it fair and smooth on mobile data? |
-| 4 | Content: 3 houses, all gadgets, match twists, 2v2 | Does it stay fresh after 50 matches? |
+| 4 | Content: 3 house themes (each randomly laid out), all gadgets, match twists, 2v2 | Does it stay fresh after 50 matches? |
 | 5 | Progression: den, outfits, crews, weekly heist, rivals, replays | Do people come back the next day? |
 | 6 | Soft launch in one or two countries, then iOS worldwide, then Android | Is it ready to scale? |
 
 ## Rules that shape the code
 - The rules package never references Unity. The phone, the bots and the server run the same code.
 - Clients send only stick and button input. The server decides everything else, so scores can't be faked.
+- Houses are generated from a seed (`HouseGenerator.cs`). Only the seed is sent, and every player builds the same house. One quarter is random and mirrored, so no corner has an advantage.
 - Balance numbers live in `Rules.cs`. Run BalanceSim after changing them.
 - Placeholder art lives in `Art.cs`. Real art replaces those methods without touching gameplay.
 

@@ -25,7 +25,7 @@ namespace RaccoonRush.Core
 
         public Match(ulong seed, int players = 4, Rules rules = null, House house = null)
         {
-            Rules = rules ?? new Rules(); House = house ?? new House(House.Suburban); _rng = new Rng(seed);
+            Rules = rules ?? new Rules(); House = house ?? HouseGenerator.Generate(seed); _rng = new Rng(seed);
             if (players < 1 || players > House.Cans.Count) throw new ArgumentOutOfRangeException(nameof(players));
             Players = new Raccoon[players];
             for (int i = 0; i < players; i++)

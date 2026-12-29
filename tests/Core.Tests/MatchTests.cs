@@ -11,7 +11,7 @@ public class MatchTests
     static Match Empty(Action<Rules> tweak = null)
     {
         var r = new Rules { LootCount = 0 }; tweak?.Invoke(r);
-        var m = new Match(1, 2, r); m.Pickups.Clear(); return m;
+        var m = new Match(1, 2, r, new House(House.Suburban)); m.Pickups.Clear(); return m;
     }
     static void Run(Match m, float seconds, PlayerInput a = default, PlayerInput b = default)
     { for (int i = 0; i < seconds * Rules.TickRate; i++) m.Tick(new[] { a, b }); }
@@ -26,6 +26,27 @@ public class MatchTests
         Assert.Equal(4, h.Cans.Count);
         foreach (var c in h.Cans) foreach (var s in h.IndoorFloor) Assert.True(h.PathLength(s, c) >= 0, $"{s} unreachable");
     }
+
+    static string Text(House h) => string.Join("\n", Enumerable.Range(0, h.Height).Select(y => string.Concat(Enumerable.Range(0, h.Width).Select(x => h.Solid(x, y) ? '#' : '.'))));
+
+    [Fact] public void Random_houses_are_varied_fair_and_fully_reachable()
+    {
+        var all = new System.Collections.Generic.HashSet<string>(); int fallback = 0; string standard = Text(new House(House.Suburban));
+        for (ulong s = 1; s <= 2000; s++)
+        {
+            var h = HouseGenerator.Generate(s); string t = Text(h); all.Add(t); if (t == standard) fallback++;
+            Assert.Equal(4, h.Cans.Count);
+            // The bed's centre falls between two tiles, so left and right may differ by one step.
+            var trips = h.Cans.Select(c => h.PathLength(c, h.Bed)).ToArray(); Assert.True(trips.Max() - trips.Min() <= 1);
+            foreach (var c in h.Cans) foreach (var f in h.IndoorFloor) Assert.True(h.PathLength(f, c) >= 0);
+            for (int y = 0; y < h.Height; y++) for (int x = 0; x < h.Width; x++)
+                Assert.True(h.Solid(x, y) == h.Solid(h.Width - 1 - x, y) && h.Solid(x, y) == h.Solid(x, h.Height - 1 - y));
+        }
+        Assert.Equal(0, fallback); Assert.True(all.Count > 1900, $"only {all.Count} different houses in 2000");
+    }
+
+    [Fact] public void Same_seed_gives_the_same_house() =>
+        Assert.Equal(Text(HouseGenerator.Generate(77)), Text(HouseGenerator.Generate(77)));
 
     [Fact] public void Heavier_loads_are_slower_and_louder()
     {

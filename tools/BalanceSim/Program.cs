@@ -5,6 +5,16 @@ using System.Linq;
 using System.Threading.Tasks;
 using RaccoonRush.Core;
 
+if (args.Length > 1 && args[0] == "maps")   // maps 6: print the first 6 houses
+{
+    for (int s = 1; s <= int.Parse(args[1]); s++)
+    {
+        var h = HouseGenerator.Generate((ulong)s);
+        for (int y = 0; y < h.Height; y++) Console.WriteLine(string.Concat(Enumerable.Range(0, h.Width).Select(x => h.Solid(x, y) ? '#' : '.')));
+        Console.WriteLine();
+    }
+    return;
+}
 int n = args.Length > 0 ? int.Parse(args[0]) : 1000;
 var r = new Result[n];
 Parallel.For(0, n, i => r[i] = Result.Play((ulong)i + 1));
@@ -18,6 +28,8 @@ Console.WriteLine($"Human wakes              {Avg(x => x.Wakes):0.0}   first at 
 Console.WriteLine($"Raccoons caught          {Avg(x => x.Caught):0.0}");
 Console.WriteLine($"Tackles {Avg(x => x.Tackles):0.0}   throws that hit {Avg(x => x.Hits):0.0}   traps sprung {Avg(x => x.Traps):0.0}   human tripped {Avg(x => x.Trips):0.0}");
 Console.WriteLine($"Golden item banked       {Avg(x => x.Golden ? 100 : 0):0}%");
+var w = r.Select(x => x.Wakes).OrderBy(x => x).ToArray(); var sc = r.Select(x => x.Scores.Max()).OrderBy(x => x).ToArray();
+Console.WriteLine($"Spread between houses    winning score {sc[n / 20]}-{sc[n * 19 / 20]}, human wakes {w[n / 20]}-{w[n * 19 / 20]} (middle 90%)");
 Console.WriteLine("Wins by corner           " + string.Join("  ", Enumerable.Range(0, 4).Select(c => $"{Avg(x => x.Winner == c ? 100 : 0):0}%")));
 
 class Result
