@@ -30,7 +30,7 @@ namespace RaccoonRush.Game
             f.Root.localPosition = Vector3.Lerp(p, _bed + new Vector3(0.90f, 0.50f, 0), sleep); f.Root.localRotation = Quaternion.Slerp(q, Quaternion.Euler(-90, 90, 0), sleep);
 
             float swing = 42 * _run, kick = fall * (tripped ? 1 : 0), flail = Mathf.Sin(t * 17) * 24 * kick;
-            f.Turn("legL", -s * swing - 58 * fall + flail); f.Turn("legR", s * swing - 40 * fall - flail); f.Turn("shinL", Mathf.Max(0, c) * 72 * _run + 45 * fall); f.Turn("shinR", Mathf.Max(0, -c) * 72 * _run + 30 * fall); f.Turn("footL", 6 * _run); f.Turn("footR", 6 * _run);
+            f.Turn("legL", -s * swing - 58 * fall + flail); f.Turn("legR", s * swing - 40 * fall - flail); f.Turn("shinL", Mathf.Max(0, c) * 72 * _run + 45 * fall); f.Turn("shinR", Mathf.Max(0, -c) * 72 * _run + 30 * fall); f.Turn("footL", 6 * _run + 62 * sleep); f.Turn("footR", 6 * _run + 62 * sleep);
             f.Turn("hips", 0, -s * 7 * _run, s * 3 * _run); f.Turn("chest", (11 * _run + 7 * _reach) * up, s * 14 * _run, 0); f["chest"].localScale = Vector3.one * (1 + 0.018f * breath * (1 - _run));
             // Arms: swing while walking, grab the air while hunting, wave when falling, close to the body in bed.
             float a = _reach * up, wave = Mathf.Sin(t * 9) * 9; f.Turn("armL", Mathf.Lerp(s * 34 * _run, -88 + wave, a), 0, 62 * fall - 27 * sleep - 6 * a + flail); f.Turn("armR", Mathf.Lerp(-s * 34 * _run, -88 - wave, a), 0, -62 * fall + 27 * sleep + 6 * a + flail);

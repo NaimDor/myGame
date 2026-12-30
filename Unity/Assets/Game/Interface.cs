@@ -168,7 +168,7 @@ namespace RaccoonRush.Game
         {
             var me = _match.Players[Me]; float rest = Mathf.Clamp01(me.DashCooldown / _match.Rules.DashCooldown); bool usable = me.Held != Gadget.None || me.Carried.Count > 0; float r = Controls.ButtonRadius;
             Knob(Controls.DashCentre, r, Blue, rest, Icons.Model("air_dash", 0, 0), 0.95f); Knob(Controls.GadgetCentre, r, usable ? Orange : Slate, usable ? 0 : 1, me.Held != Gadget.None ? Icons.Gadget(me.Held) : me.Carried.Count > 0 ? Icons.Loot(me.Carried[me.Carried.Count - 1]) : null, 1.35f);
-            if (usable) Label(Controls.GadgetCentre.x, (Screen.height - Controls.GadgetCentre.y + r * 1.02f) / U, 2.9f, GadgetNames[(int)me.Held], Color.white);
+            if (usable) { string name = GadgetNames[(int)me.Held]; float y = (Screen.height - Controls.GadgetCentre.y + r * 0.84f) / U; Panel(Units(Controls.GadgetCentre.x, y, 5 + name.Length * 1.5f, 4.4f), Fade(Ink, 0.88f), 2.2f); Label(Controls.GadgetCentre.x, y, 2.8f, name, Color.white); }
             if (!_controls.StickActive) return; Vector2 o = Flip(_controls.StickOrigin), to = Flip(_controls.StickOrigin + Vector2.ClampMagnitude(_controls.StickNow - _controls.StickOrigin, Controls.StickRadius));
             Circle(o, Controls.StickRadius, Fade(Ink, 0.30f)); Ring(o, Controls.StickRadius, Fade(Color.white, 0.45f), 0.7f * U); Circle(to + new Vector2(0, 0.8f * U), Controls.StickRadius * 0.48f, Fade(Ink, 0.45f)); Circle(to, Controls.StickRadius * 0.46f, Fade(Color.white, 0.92f));
         }
@@ -196,7 +196,7 @@ namespace RaccoonRush.Game
         void Panel(Rect r, Color c, float corner) { Round(new Rect(r.x, r.y + 0.7f * U, r.width, r.height), new Color(0.03f, 0.04f, 0.12f, 0.30f * c.a), corner); Round(r, c, corner); }
 
         /// <summary>A raccoon's face on its own colour.</summary>
-        void Badge(float x, float y, float r, int who) { var at = new Vector2(x, y * U); Circle(at, r * 1.06f * U, Color.white); Circle(at, r * 0.92f * U, Art.Hex(RaccoonModel.Colors[who])); Icon(new Rect(x - r * 1.08f * U, (y - r * 1.12f) * U, r * 2.16f * U, r * 2.16f * U), Icons.Face(who)); }
+        void Badge(float x, float y, float r, int who) { var at = new Vector2(x, y * U); Circle(at, r * 1.06f * U, Color.white); Circle(at, r * 0.92f * U, Art.Hex(RaccoonModel.Colors[who])); Icon(new Rect(x - r * 0.92f * U, (y - r * 0.92f) * U, r * 1.84f * U, r * 1.84f * U), Icons.Face(who)); }
 
         /// <summary>A small dark pill with a picture and a number.</summary>
         void Chip(float x, float y, string s, Texture icon)
@@ -215,7 +215,7 @@ namespace RaccoonRush.Game
         {
             var r = Units(x, y, width, height); float down = Raise(r, c, Mathf.Min(4.5f, height / 2)) / U;
             if (icon == null) Label(x, y + down, size, s, Color.white);
-            else if (above) { float k = height * 0.86f; Icon(new Rect(x - k / 2 * U, r.y + (down - height * 0.12f) * U, k * U, k * U), icon); Label(x, y + down + height * 0.30f, size, s, Color.white); }
+            else if (above) { float k = height * 1.0f; Icon(new Rect(x - k / 2 * U, r.y + (down - height * 0.20f) * U, k * U, k * U), icon); Label(x, y + down + height * 0.30f, size, s, Color.white); }
             else { float k = height * 1.18f; Icon(new Rect(r.x + 1.5f * U, r.y + (down - height * 0.13f) * U, k * U, k * U), icon); Label(x + height * 0.42f * U, y + down, size, s, Color.white); }
             return GUI.Button(r, GUIContent.none, GUIStyle.none);
         }

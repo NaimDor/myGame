@@ -17,7 +17,7 @@ namespace RaccoonRush.Game
         {
             if (_bits.Count >= Most) return null; string key = tint == null ? model : model + tint.Value.r + "," + tint.Value.g + "," + tint.Value.b;
             if (!_spare.TryGetValue(key, out var spare)) _spare[key] = spare = new Stack<Transform>();
-            var t = spare.Count > 0 ? spare.Pop() : Art.Make(_root, "air_" + model, tint, false).transform; t.gameObject.SetActive(true); t.localPosition = at; t.localScale = Vector3.zero;
+            var t = spare.Count > 0 ? spare.Pop() : Art.Make(_root, Art.Model("air_" + model, tint), model == "puff" ? Art.Dust : null, false).transform; t.gameObject.SetActive(true); t.localPosition = at; t.localScale = Vector3.zero;
             var b = new Bit { At = t, Key = key, Vel = vel, Life = life, Size = size, Fall = fall, Roll = Random.Range(0, 360f), Turn = Random.Range(-400f, 400f) }; _bits.Add(b); return b;
         }
 

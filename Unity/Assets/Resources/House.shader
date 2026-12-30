@@ -24,6 +24,7 @@ Shader "RaccoonRush/House"
             half4 cell = HouseCell(IN.worldPos, n); half open = lerp(cell.a, 1, saturate(IN.worldPos.y * 2.2 + 0.05)) * IN.shade; half3 lamp = cell.rgb * _HouseLamps;
             o.Albedo = IN.paint.rgb * open * (1 - glow * _HouseLamps); o.Gloss = gloss; o.Alpha = 1;
             half edge = 1 - saturate(dot(normalize(IN.viewDir), n)); edge = edge * edge * edge;
+            lamp /= 1 + 0.55 * max(lamp.r, max(lamp.g, lamp.b));   // right beside a lamp stays coloured instead of burning out
             o.Emission = IN.paint.rgb * lamp * (0.35 + 0.65 * IN.shade) * (0.72 + 0.28 * n.y) + IN.paint.rgb * (glow * _HouseLamps * 1.25)
                 + half3(0.20, 0.28, 0.55) * edge * (0.10 + 0.35 * gloss) * open + lamp * edge * gloss * 0.35;
         }

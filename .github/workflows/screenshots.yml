@@ -51,7 +51,7 @@ jobs:
       - name: Contact sheets
         # Printed as text too, for tools that can read this log but not download the pictures
         run: |
-          mkdir -p sheets; for f in shots/01-*.png shots/02-outfits*.png shots/05-match-0[3-9].png shots/06-*.png shots/08-*.png shots/07-house*-all.png; do convert "$f" -quality 84 "sheets/$(basename "$f" .png).jpg"; done
+          mkdir -p sheets; for f in shots/01-*.png shots/02-outfits*.png shots/02-pip.png shots/03-wizard.png shots/03-cape.png shots/05-match-0[3579].png shots/05-match-1[02468].png shots/05-match-2*.png shots/06-*.png shots/08-*.png shots/07-house*-all.png; do convert "$f" -quality 84 "sheets/$(basename "$f" .png).jpg"; done
           montage shots/*.png -tile 3x3 -geometry 667x375+3+3 -quality 82 sheets/sheet-%d.jpg
           for f in sheets/*.jpg; do echo "BEGIN-PICTURE $(basename $f)"; base64 -w 3000 "$f"; echo "END-PICTURE"; done
       - uses: actions/upload-artifact@v4

@@ -73,19 +73,19 @@ namespace RaccoonRush.Game
         /// <summary>A coloured ring on the floor with soft rounded edges, so each player is easy to follow.</summary>
         public static GameObject Ring(Transform parent, Color c, float radius)
         {
-            Color32 paint = c; int key = paint.r << 16 | paint.g << 8 | paint.b; paint.a = 92;   // glows a little
+            Color32 paint = c; int key = Mathf.RoundToInt(radius * 100) * 397 ^ (paint.r << 16 | paint.g << 8 | paint.b); paint.a = 92; const float half = 0.042f;   // glows a little
             if (!Rings.TryGetValue(key, out var mesh) || mesh == null)
             {
                 const int n = 48, rows = 5; var v = new Vector3[n * rows]; var up = new Vector3[n * rows]; var k = new Color32[n * rows]; var uv = new Vector2[n * rows]; var t = new List<int>();
                 for (int i = 0; i < n; i++) for (int r = 0; r < rows; r++)
                 {
                     float a = i * Mathf.PI * 2 / n, b = r * Mathf.PI / (rows - 1); Vector3 o = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)); int q = i * rows + r, w = (i + 1) % n * rows + r;
-                    v[q] = o * (1 - 0.07f + 0.07f * Mathf.Cos(b)) + Vector3.up * (0.030f * Mathf.Sin(b)); up[q] = (o * Mathf.Cos(b) + Vector3.up * (0.4f + Mathf.Sin(b))).normalized; k[q] = paint; uv[q] = Vector2.one;
+                    v[q] = o * (radius - half + half * Mathf.Cos(b)) + Vector3.up * (0.030f * Mathf.Sin(b)); up[q] = (o * Mathf.Cos(b) + Vector3.up * (0.4f + Mathf.Sin(b))).normalized; k[q] = paint; uv[q] = Vector2.one;
                     if (r + 1 < rows) t.AddRange(new[] { q, q + 1, w, w, q + 1, w + 1 });
                 }
                 mesh = Rings[key] = new Mesh { name = "Ring", vertices = v, normals = up, colors32 = k, uv = uv, triangles = t.ToArray() };
             }
-            var g = Art.Make(parent, mesh, null, false); g.transform.localScale = new Vector3(radius, 1, radius); return g;
+            return Art.Make(parent, mesh, null, false);
         }
     }
 }

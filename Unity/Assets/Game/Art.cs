@@ -15,7 +15,7 @@ namespace RaccoonRush.Game
         /// <summary>How tall each kind of loot is, for the tower a raccoon carries.</summary>
         public static readonly float[] LootHeight = { 0.17f, 0.25f, 0.13f, 0.38f, 0.60f, 0.60f, 0.70f };
 
-        static HouseKit _kit; static Material _paint, _mist; static readonly Dictionary<(string, int), Mesh> Meshes = new Dictionary<(string, int), Mesh>();
+        static HouseKit _kit; static Material _paint, _mist, _dust; static readonly Dictionary<(string, int), Mesh> Meshes = new Dictionary<(string, int), Mesh>();
         static HouseKit Kit => _kit ?? (_kit = new HouseKit(Resources.Load<TextAsset>("Props").bytes));
         /// <summary>Colour, shine, glow and baked shade all come from the mesh, so everything can share this.</summary>
         public static Material Paint { get { if (_paint == null) _paint = new Material(Resources.Load<Shader>("House")); return _paint; } }
@@ -44,6 +44,9 @@ namespace RaccoonRush.Game
         }
         public static GameObject Make(Transform parent, string name, Color32? tint = null, bool shadow = true) => Make(parent, Model(name, tint), null, shadow);
 
+        /// <summary>For dust: thick in the middle, soft at the edge.</summary>
+        public static Material Dust { get { if (_dust == null) { _dust = new Material(Resources.Load<Shader>("Mist")); _dust.SetFloat("_Strength", 0.85f); } return _dust; } }
+
         public static GameObject Loot(Transform parent, int kind) => Make(parent, "loot" + kind);
         public static GameObject Gadget(Transform parent, Gadget kind) => Make(parent, GadgetModels[(int)kind]);
 
@@ -57,10 +60,10 @@ namespace RaccoonRush.Game
         /// <summary>The stinky sock's cloud: soft puffs you can still see the floor through.</summary>
         public static GameObject Cloud(Transform parent, float radius)
         {
-            if (_mist == null) _mist = new Material(Resources.Load<Shader>("Mist")); var t = new GameObject("Cloud").transform; t.SetParent(parent, false);
+            if (_mist == null) _mist = new Material(Resources.Load<Shader>("Mist")); var smell = new Color32(158, 205, 66, 255); var t = new GameObject("Cloud").transform; t.SetParent(parent, false);
             for (int i = 0; i < 13; i++)
             {
-                float a = i * 2.39996f, r = radius * 0.80f * Mathf.Sqrt(i / 12f), size = radius * (0.95f - 0.03f * i); var g = Make(t, Model("air_puff"), _mist, false);
+                float a = i * 2.39996f, r = radius * 0.80f * Mathf.Sqrt(i / 12f), size = radius * (0.95f - 0.03f * i); var g = Make(t, Model("air_puff", smell), _mist, false);
                 g.transform.localPosition = new Vector3(Mathf.Cos(a) * r, 0.30f + 0.22f * (i % 3), Mathf.Sin(a) * r); g.transform.localScale = new Vector3(size, size * 0.62f, size);
             }
             return t.gameObject;

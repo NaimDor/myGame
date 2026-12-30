@@ -30,17 +30,17 @@ namespace RaccoonRush.Game
         public static Texture2D Loot(int kind) => Model("loot" + kind);
         public static Texture2D Gadget(Gadget g) => Model(Art.GadgetModels[(int)g], g == Core.Gadget.SqueakyToy ? 30 : 15, g == Core.Gadget.GluePuddle || g == Core.Gadget.Pillow ? 50 : 24);
 
-        public static Texture2D Face(int who) => Get("face" + who, root => { Pose(root, who, new Item[0], new Vector3(-0.30f, 0, -1)); return (new Vector3(0, 1.42f, 0), 0.62f); });
+        public static Texture2D Face(int who) => Get("face" + who, root => { Pose(root, who, new Item[0], new Vector3(-0.30f, 0, -1)); return (new Vector3(0, 1.36f, 0), 0.50f); });
         public static Texture2D Outfit(int who, Item i) => Get("item" + who + i.Id, root =>
         {
-            bool behind = i.Slot == Slot.Back || i.Slot == Slot.Tail; Pose(root, who, new[] { i }, behind ? new Vector3(-0.55f, 0, 1) : new Vector3(-0.40f, 0, -1));
+            bool behind = i.Slot == Slot.Back || i.Slot == Slot.Tail; Pose(root, who, new[] { i }, behind ? i.Slot == Slot.Tail ? new Vector3(1, 0, 0.35f) : new Vector3(0.75f, 0, 0.8f) : new Vector3(-0.40f, 0, -1));
             switch (i.Slot)
             {
-                case Slot.Head: return (new Vector3(0, 1.62f, 0), 0.80f);
-                case Slot.Face: return (new Vector3(0, 1.42f, 0), 0.62f);
-                case Slot.Neck: return (new Vector3(0, 1.02f, 0), 0.55f);
-                case Slot.Back: return i.Id == "balloon" ? (new Vector3(0, 1.45f, 0), 1.30f) : (new Vector3(0, 0.95f, 0), 0.92f);
-                default: return (new Vector3(0, 0.75f, 0), 0.90f);
+                case Slot.Head: return i.Id == "wizard" ? (new Vector3(0, 1.72f, 0), 0.74f) : (new Vector3(0, 1.55f, 0), 0.60f);
+                case Slot.Face: return (new Vector3(0, 1.36f, 0), 0.52f);
+                case Slot.Neck: return (new Vector3(0, 0.98f, 0), 0.44f);
+                case Slot.Back: return i.Id == "balloon" ? (new Vector3(0.05f, 1.45f, 0), 1.10f) : (new Vector3(-0.08f, 0.86f, 0), 0.80f);
+                default: return (new Vector3(-0.30f, 0.75f, 0), 0.78f);
             }
         });
         public static Texture2D Human(bool awake) => Get(awake ? "human" : "sleeper", root =>
@@ -57,6 +57,14 @@ namespace RaccoonRush.Game
         /// <summary>Call once a frame, before drawing.</summary>
         public static void Step() { for (int n = 0; n < 2 && Waiting.Count > 0; n++) Take(Waiting.Dequeue()); }
 
+        /// <summary>Rounds off the bottom of a portrait so it sits in its round badge with the ears sticking out.</summary>
+        static void Circle(Texture2D t)
+        {
+            var px = t.GetPixels32(); const float c = Size / 2f - 0.5f;
+            for (int y = 0; y < Size; y++) for (int x = 0; x < Size; x++) { float dy = Mathf.Min(0, y - c), dx = x - c, d = Mathf.Sqrt(dx * dx + dy * dy); if (d > c - 2) { int i = y * Size + x; px[i].a = (byte)(px[i].a * Mathf.Clamp01(c - d)); } }
+            t.SetPixels32(px);
+        }
+
         static void Take(Shot s)
         {
             if (_cam == null) { _cam = new GameObject("Icon camera").AddComponent<Camera>(); UnityEngine.Object.DontDestroyOnLoad(_cam.gameObject); _cam.enabled = false; _cam.orthographic = true; _cam.clearFlags = CameraClearFlags.SolidColor; _cam.backgroundColor = Color.clear; _cam.nearClipPlane = 0.1f; _cam.farClipPlane = 20; }
@@ -67,7 +75,7 @@ namespace RaccoonRush.Game
             try
             {
                 var (middle, half) = s.Build(root); _cam.orthographicSize = half; _cam.transform.position = Studio + middle + Vector3.back * 8; _cam.transform.rotation = Quaternion.identity; _cam.targetTexture = target; _cam.Render();
-                RenderTexture.active = target; var t = new Texture2D(Size, Size, TextureFormat.RGBA32, true); t.ReadPixels(new Rect(0, 0, Size, Size), 0, 0); t.wrapMode = TextureWrapMode.Clamp; t.Apply(true, true); Done[s.Key] = t;
+                RenderTexture.active = target; var t = new Texture2D(Size, Size, TextureFormat.RGBA32, true); t.ReadPixels(new Rect(0, 0, Size, Size), 0, 0); t.wrapMode = TextureWrapMode.Clamp; if (s.Key.StartsWith("face")) Circle(t); t.Apply(true, true); Done[s.Key] = t;
             }
             finally
             {

@@ -121,7 +121,7 @@ if __name__=='__main__':
     f=open(f'{kit.OUT}/Actors.bytes','wb'); f.write(b'ACT1'+struct.pack('<i',len(ACTORS)))
     for name,(bones,p,wt) in ACTORS.items():
         V,N,K,T=p.done(); W=np.concatenate(wt); assert len(W)==len(V),(len(W),len(V)); V,N,K,T=kit.clean(V,N,np.c_[K,W],T); hide=[i for i,b in enumerate(bones) if b[0] in ('shut','shout','angry')]; keep=~np.isin(K[:,4],hide)
-        A=kit.occlusion(V,N,T[keep[T[:,0]]],False); A=np.clip(.25+.75*A,0,1); fn=np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]); bad=((fn*(N[T].mean(1))).sum(1)<-1e-12).mean(); assert len(V)<65536 and np.isfinite(V).all() and np.isfinite(N).all()
+        A=kit.occlusion(V,N,T[keep[T[:,0]]],False); A=np.clip(.25+.75*A,0,1); A=np.where(keep,A,np.maximum(A,.9)); fn=np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]); bad=((fn*(N[T].mean(1))).sum(1)<-1e-12).mean(); assert len(V)<65536 and np.isfinite(V).all() and np.isfinite(N).all()
         n=name.encode(); f.write(struct.pack('<B',len(n))+n+struct.pack('<3i',len(bones),len(V),len(T)))
         for b,parent,at in bones: b=b.encode(); f.write(struct.pack('<B',len(b))+b+struct.pack('<i3f',parent,*at))
         f.write(V.astype('<f4').tobytes()); f.write(np.round(np.c_[N,A*2-1]*127).astype('i1').tobytes()); f.write(np.clip(np.round(K[:,:4]),0,255).astype('u1').tobytes()); f.write(np.c_[K[:,4:7],K[:,4]*0].astype('u1').tobytes()); f.write(T.astype('<u2').tobytes()); print(name,len(bones),'bones',len(V),'v',len(T),'t','size',np.ptp(V,axis=0).round(2),f'BACKWARDS {bad:.2f}' if bad>.02 else '')

@@ -209,7 +209,7 @@ def _():
     for a,b in ((-9,-3.35),(-1.25,11)): box(((a+b)/2,.1,2.6),(b-a,.2,5.2),'5d6fa8',.01,n=1,g=.1)
     box((-2.3,.1,.55),(2.1,.2,1.1),'5d6fa8',.01,n=1,g=.1); box((-2.3,.1,4.1),(2.1,.2,2.2),'5d6fa8',.01,n=1,g=.1); box((1,-.03,.16),(20,.07,.32),'f1e3cf',.03,g=.5); box((1,-.015,1.02),(20,.04,.06),'f1e3cf',.015,g=.5)
     for i in range(24): x=-8.6+i*.82; box((x,-.004,.66),(.62,.02,.50),'5063a0',.01,n=1,g=.1)
-    box((-2.3,.6,2.2),(5,.05,4),'16245a',.01,n=1,e=.16); ball((-1.85,.5,2.55),(.30,.02,.30),'fff4cf',seg=26,rings=5,e=.95)
+    box((-2.3,.6,2.2),(5,.05,4),'16245a',.01,n=1,e=.16); cyl((-1.85,.52,2.55),.30,.03,'fff4cf',rot=(math.pi/2,0,0),seg=40,e=.95)
     r=np.random.default_rng(4)
     for i in range(26): ball((-3.3+2.1*r.random(),.52,1.2+1.8*r.random()),(.012+.012*r.random(),.008,.012+.012*r.random()),'ffffff',seg=5,rings=3,e=.9)
     for x in (-3.35,-1.25,-2.3): box((x,-.02,2.05),(.13 if x!=-2.3 else .07,.16,2.0),'f1e3cf',.03,g=.5)
@@ -218,6 +218,5 @@ def _():
     def put(name,x,y,s,turn=0):
         V,N,K,T=HOUSE[name][2].done(); V=V@kit.euler((0,0,turn)).T*s+np.array([x,y,0]); kit.P.V.append(V); kit.P.N.append(N@kit.euler((0,0,turn)).T); kit.P.K.append(K); kit.P.T.append(T+kit.P.n); kit.P.n+=len(V)
     put('lamp',.62,-.75,1.25); put('sofa3',3.1,-.75,1.3); put('plant',-4.3,-1.0,1.5); put('shelf2',6.4,-.45,1.5); put('toybox',-3.0,-.75,1.05,.2); put('rug_round',0,-3.2,.95); put('plant',5.2,-.8,1.4)
-    for x,z,w,h,c,q in ((2.4,2.45,1.1,.8,'f2b63a','8fd0c4'),(3.75,2.55,.75,.95,'8a5336','e2725b')): box((x,-.04,z),(w,.07,h),c,.03,g=.6); box((x,-.075,z),(w-.16,.03,h-.16),q,.01,n=1); ball((x-.08,-.092,z-.14),(w*.32,.008,h*.18),'4f9d69' if q[0]=='8' else '9aa1b5',seg=16,rings=5)
     light(.62,-1.05,1.45,'ffb45e',1.6)
 if __name__=='__main__': kit.write(f'{kit.OUT}/Props.bytes',PIECES)
