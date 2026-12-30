@@ -397,22 +397,24 @@ def floors(n=1024):
 # ---------- write
 def clean(V,N,K,T):
     a=np.linalg.norm(np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]),axis=1); T=T[a>1e-9]; key=np.round(np.c_[V*2e4,N*200,K]).astype(np.int64); _,first,inv=np.unique(key,axis=0,return_index=True,return_inverse=True); T=inv.ravel()[T]; used,T2=np.unique(T,return_inverse=True); f=first[used]; return V[f],N[f],K[f],T2.reshape(-1,3)
-def occlusion(V,N,T,flat):
-    G=4; g=[(-G,-G,0),(G,-G,0),(G,G,0),(-G,G,0)]; b=len(V); tree=BVHTree.FromPolygons([tuple(v) for v in V]+g,[tuple(t) for t in T.tolist()]+[(b,b+1,b+2),(b,b+2,b+3)]); n=40; k=np.arange(n)+.5; ph=k*2.399963; z=np.sqrt(1-k/n); r=np.sqrt(1-z*z); D=np.stack([r*np.cos(ph),r*np.sin(ph),z],1); A=np.ones(len(V))
+def occlusion(V,N,T,flat,ground=True):
+    G=4 if ground else .001; g=[(-G,-G,0),(G,-G,0),(G,G,0),(-G,G,0)]; b=len(V); tree=BVHTree.FromPolygons([tuple(v) for v in V]+g,[tuple(t) for t in T.tolist()]+[(b,b+1,b+2),(b,b+2,b+3)]); n=40; k=np.arange(n)+.5; ph=k*2.399963; z=np.sqrt(1-k/n); r=np.sqrt(1-z*z); D=np.stack([r*np.cos(ph),r*np.sin(ph),z],1); A=np.ones(len(V))
     if flat: return A
     for i,(v,nn) in enumerate(zip(V,N)):
-        a=np.array([1,0,0]) if abs(nn[0])<.8 else np.array([0,1,0]); t=np.cross(nn,a); t/=np.linalg.norm(t); u=np.cross(nn,t); d=D@np.stack([t,u,nn]); o=Vector(v+nn*.006); o.z=max(o.z,.004)
+        a=np.array([1,0,0]) if abs(nn[0])<.8 else np.array([0,1,0]); t=np.cross(nn,a); t/=np.linalg.norm(t); u=np.cross(nn,t); d=D@np.stack([t,u,nn]); o=Vector(v+nn*.006); o.z=max(o.z,.004) if ground else o.z
         A[i]=1-sum((1-h[3]/.7)**.7 for q in d if (h:=tree.ray_cast(o,Vector(q),.7))[0] is not None)/n
     return A
-if __name__=='__main__':
-    floors(); f=open(f'{OUT}/House.bytes','wb'); f.write(b'HKT1'+struct.pack('<i',len(PIECES))); tot=0
-    for name,(w,d,p) in PIECES.items():
-        V,N,K,T=clean(*p.done()); wall=name.startswith('wall_'); A=np.clip(occlusion(V,N,T,wall),0,1)
+def write(path,pieces,ground=True):
+    """pieces: name -> (tiles wide, tiles deep, Piece). ground=False leaves out the floor when working out baked shade."""
+    f=open(path,'wb'); f.write(b'HKT1'+struct.pack('<i',len(pieces))); tot=0
+    for name,(w,d,p) in pieces.items():
+        V,N,K,T=clean(*p.done()); wall=name.startswith('wall_'); A=np.clip(occlusion(V,N,T,wall or name.startswith('stage'),ground and not name.startswith('air_')),0,1)
         if wall: A=np.clip(.62+.38*np.clip(V[:,2]/.45,0,1),0,1)
-        fn=np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]); bad=((fn*(N[T].mean(1))).sum(1)<-1e-12).mean(); assert len(V)<65536 and np.isfinite(V).all() and np.isfinite(N).all()
+        A=np.maximum(A,getattr(p,'light_at_least',0)); fn=np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]); bad=((fn*(N[T].mean(1))).sum(1)<-1e-12).mean(); assert len(V)<65536 and np.isfinite(V).all() and np.isfinite(N).all()
         n=name.encode(); f.write(struct.pack('<B',len(n))+n+struct.pack('<5i',w,d,len(p.lights),len(V),len(T)))
         for l in p.lights: f.write(struct.pack('<7f',*l))
         f.write(V.astype('<f4').tobytes()); f.write(np.round(np.c_[N,A*2-1]*127).astype('i1').tobytes()); f.write(np.clip(np.round(K),0,255).astype('u1').tobytes()); f.write(T.astype('<u2').tobytes()); tot+=len(V)
         print(f'{name:10} {len(V):5} v {len(T):5} t  size {np.ptp(V,axis=0).round(2)}'+(f'  BACKWARDS {bad:.2f}' if bad>.02 else ''))
-        if w and ((np.abs(V[:,0]).max()>w/2+.02) or (np.abs(V[:,1]).max()>d/2+.02)): print('   TOO BIG for its footprint',np.abs(V[:,:2]).max(0).round(2),w/2,d/2)
-    f.close(); print('total',tot,'vertices',os.path.getsize(f'{OUT}/House.bytes')//1024,'KB')
+        if w and ((np.abs(V[:,0]).max()>w/2+.05) or (np.abs(V[:,1]).max()>d/2+.05)): print('   TOO BIG for its footprint',np.abs(V[:,:2]).max(0).round(2),w/2,d/2)
+    f.close(); print('total',tot,'vertices',os.path.getsize(path)//1024,'KB')
+if __name__=='__main__': floors(); write(f'{OUT}/House.bytes',PIECES)

@@ -21,7 +21,7 @@ Each one ends with a TestFlight build. Don't start the next until its question i
 - Houses are generated from a seed (`HouseGenerator.cs`). Only the seed is sent, and every player builds the same house. One quarter is random and mirrored, so no corner has an advantage.
 - The daily house depends on `HouseGenerator`, `Rng` and the order of random calls in `Match`. Once the game is live, changing them changes that day's house for updated players only, so ship such changes with a version check.
 - Balance numbers live in `Rules.cs`. Run BalanceSim after changing them.
-- Placeholder art lives in `Art.cs`. Real art replaces those methods without touching gameplay.
+- All models are made by the scripts in `tools/ArtStudies` (`kit.py` house, `props.py` loot, gadgets and outfits, `actors.py` human and dog, `model.py` raccoons, `icon.py` app icon) and loaded by `Art.cs`, `Figure.cs`, `HouseView.cs` and `RaccoonView.cs`.
 
 ## Outfits
 - Everything is earned by playing. Each finished match pays shinies, which buy ordinary items. The best items can't be bought: they unlock through goals such as tripping the human 10 times.

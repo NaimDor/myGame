@@ -8,14 +8,13 @@ namespace RaccoonRush.Game
     public sealed class MatchView
     {
         sealed class Actor { public GameObject Go; public Vector3 From, To; public RaccoonView Raccoon; public Transform Ring; public GameObject Stack; public int StackCount = -1; }
-        sealed class Puff { public GameObject Go; public Vector3 Vel; public float Life; }
 
         readonly Match _m; readonly Transform _root; readonly Camera _cam; readonly int _me;
         readonly List<Actor> _players = new List<Actor>(); readonly Actor _human, _dog;
         readonly Dictionary<object, GameObject> _things = new Dictionary<object, GameObject>();
         readonly Dictionary<Pickup, Gadget> _pickupKind = new Dictionary<Pickup, Gadget>();
         readonly HashSet<object> _seen = new HashSet<object>(); readonly List<object> _gone = new List<object>();
-        readonly List<Puff> _puffs = new List<Puff>();
+        readonly Effects _fx; readonly HumanView _man; readonly DogView _hound; readonly float[] _dust = new float[4];
         readonly Light _light, _torch; readonly bool _dark; readonly HouseView _house; float _shake; Vector3 _camPos, _lead;
 
         public const float Pitch = 54;   // how far the camera looks down
@@ -35,8 +34,8 @@ namespace RaccoonRush.Game
                 a.Ring = RaccoonView.Ring(_root, Art.PlayerColors[p.Id], p.Id == me ? 0.66f : 0.52f).transform;
                 RaccoonView.Ring(_root, Art.PlayerColors[p.Id], 1.3f).transform.localPosition = World(p.Can) + Vector3.up * 0.02f;
             }
-            _human = new Actor { Go = Art.Human(_root) }; _human.From = _human.To = World(m.Human.Pos);
-            if (m.Dog != null) { _dog = new Actor { Go = Art.Dog(_root) }; _dog.From = _dog.To = World(m.Dog.Pos); }
+            _fx = new Effects(_root); _human = new Actor(); _man = new HumanView(_root, World(m.House.Bed)); _human.From = _human.To = World(m.Human.Pos);
+            if (m.Dog != null) { _dog = new Actor(); _hound = new DogView(_root); _dog.From = _dog.To = World(m.Dog.Pos); }
             _dark = m.Twist == Twist.PowerCut; _light.intensity = _dark ? 0.08f : 0.62f; HouseView.Lamps(_dark ? 0.06f : 1);
             RenderSettings.ambientLight = _dark ? new Color(0.09f, 0.10f, 0.20f) : new Color(0.27f, 0.31f, 0.50f);
             if (_dark)
@@ -62,20 +61,26 @@ namespace RaccoonRush.Game
                 switch (e.Kind)
                 {
                     case EventKind.Thrown: _players[e.Player].Raccoon.Rig.Throw(); break;
-                    case EventKind.Grabbed: case EventKind.GadgetTaken: _players[e.Player].Raccoon.Rig.Grab(); break;
-                    case EventKind.Banked: _players[e.Player].Raccoon.Rig.Hop(); Burst(at, new Color(1f, 0.85f, 0.2f), 12); break;
-                    case EventKind.Tackled: case EventKind.Hit: Burst(at, Color.white, 10); if (mine) Bump(0.35f); break;
-                    case EventKind.TrapSprung: Burst(at, new Color(1f, 0.6f, 0.2f), 12); if (mine) Bump(0.35f); break;
-                    case EventKind.Splatted: Burst(at, new Color(0.95f, 0.2f, 0.15f), 14); if (mine) Bump(0.3f); break;
-                    case EventKind.SockBurst: Burst(at, new Color(0.66f, 0.82f, 0.3f), 14); break;
-                    case EventKind.DogBit: Burst(at, Color.white, 14); if (mine) Bump(0.5f); break;
-                    case EventKind.Caught: Burst(at, Color.red, 16); if (mine) Bump(0.6f); break;
+                    case EventKind.Grabbed: _players[e.Player].Raccoon.Rig.Grab(); _fx.Burst("spark", null, at, 4, 0.13f, 1.8f); break;
+                    case EventKind.GadgetTaken: _players[e.Player].Raccoon.Rig.Grab(); _fx.Burst("spark", null, at, 7, 0.16f, 2.4f); break;
+                    case EventKind.Banked: _players[e.Player].Raccoon.Rig.Hop(); _fx.Burst("coin", null, at, 10, 0.24f, 2.6f); _fx.Burst("spark", null, at, 6, 0.16f); break;
+                    case EventKind.Dashed: _fx.Dust(Dusty, World(e.Pos) + Vector3.up * 0.15f, 6, 0.34f, 2.2f); break;
+                    case EventKind.Tackled: case EventKind.Hit: _fx.Burst("star", null, at, 8, 0.30f); _fx.Dust(Dusty, at, 6, 0.55f, 2.6f); if (mine) Bump(0.35f); break;
+                    case EventKind.TrapSprung: _fx.Burst("star", null, at, 9, 0.28f); _fx.Dust(Dusty, at, 4, 0.4f); if (mine) Bump(0.35f); break;
+                    case EventKind.TrapPlaced: _fx.Dust(Dusty, World(e.Pos) + Vector3.up * 0.1f, 4, 0.26f); break;
+                    case EventKind.Splatted: _fx.Burst("drop", Tomato, at, 16, 0.24f); _fx.Dust(Tomato, at, 4, 0.5f); if (mine) Bump(0.3f); break;
+                    case EventKind.SockBurst: _fx.Dust(Smell, at, 12, 0.7f, 3.4f); break;
+                    case EventKind.DogBit: _fx.Burst("star", null, at, 10, 0.32f); if (mine) Bump(0.5f); break;
+                    case EventKind.DogBarked: _fx.Rise("shout", at + Vector3.up * 0.9f, 0.7f, 0.8f, 0); break;
+                    case EventKind.HumanTripped: case EventKind.DogTripped: _fx.Burst("star", null, at, 10, 0.34f); _fx.Dust(Dusty, at, 8, 0.7f, 2.8f); break;
+                    case EventKind.Caught: _fx.Burst("star", null, at, 12, 0.36f); _fx.Dust(Dusty, at, 8, 0.7f, 2.4f); if (mine) Bump(0.6f); break;
                     case EventKind.HumanWoke: Bump(0.6f); break;
-                    case EventKind.GoldenAppeared: Burst(at, new Color(1f, 0.8f, 0.1f), 24); break;
-                    case EventKind.Squeaked: Burst(at, new Color(1f, 0.35f, 0.75f), 10); break;
+                    case EventKind.GoldenAppeared: _fx.Burst("star", null, at, 18, 0.34f, 4.6f); _fx.Burst("coin", null, at, 8, 0.24f); break;
+                    case EventKind.Squeaked: _fx.Burst("note", null, at, 8, 0.34f, 2.4f); break;
                 }
             }
         }
+        static readonly Color32 Dusty = new Color32(226, 221, 236, 255), Tomato = new Color32(232, 50, 42, 255), Smell = new Color32(160, 200, 70, 255);
 
         // Being carried home by the human is a jump, not a slide.
         static void Advance(Actor a, Vector3 to) { a.From = Vector3.Distance(a.To, to) > 2f ? to : a.To; a.To = to; }
@@ -92,7 +97,8 @@ namespace RaccoonRush.Game
         public void Draw(float blend, float dt)
         {
             foreach (var p in _m.Players) DrawRaccoon(p, _players[p.Id], blend, dt);
-            DrawHuman(blend, dt); if (_dog != null) DrawDog(blend, dt);
+            Vector3 Move(Actor a) => (a.To - a.From) * Rules.TickRate; var h = _m.Human;
+            _man.Draw(h.Awake, h.Trip > 0, h.Target >= 0, On(Vector3.Lerp(_human.From, _human.To, blend)), Move(_human), dt, _fx); if (_dog != null) _hound.Draw(_m.Dog.Target >= 0, _m.Dog.Trip > 0, On(Vector3.Lerp(_dog.From, _dog.To, blend)), Move(_dog), dt);
             if (_torch != null) _torch.transform.localPosition = Vector3.Lerp(_players[_me].From, _players[_me].To, blend) + Vector3.up * 3f;
 
             _seen.Clear();
@@ -114,7 +120,7 @@ namespace RaccoonRush.Game
             {
                 bool fake = t.Kind == Gadget.FakeLoot;
                 var g = Thing(t); if (g == null) g = _things[t] = Big(fake ? Art.Loot(_root, t.Look) : Art.Gadget(_root, t.Kind));
-                g.transform.localPosition = On(World(t.Pos)) + Vector3.up * 0.08f;
+                g.transform.localPosition = On(World(t.Pos)) + Vector3.up * 0.015f;
                 // Real loot turns slowly; fake loot rocks. Sharp eyes can tell. Your own is easy to recognise.
                 if (fake) g.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(Time.time * 7) * (t.Owner == _me ? 25 : 6));
             }
@@ -134,12 +140,7 @@ namespace RaccoonRush.Game
             foreach (var kv in _things) if (!_seen.Contains(kv.Key)) _gone.Add(kv.Key);
             foreach (var k in _gone) { Object.Destroy(_things[k]); _things.Remove(k); }
 
-            for (int i = _puffs.Count - 1; i >= 0; i--)
-            {
-                var f = _puffs[i]; f.Life -= dt; f.Vel += Vector3.down * (9 * dt);
-                if (f.Life <= 0) { Object.Destroy(f.Go); _puffs.RemoveAt(i); continue; }
-                f.Go.transform.localPosition += f.Vel * dt; f.Go.transform.localScale = Vector3.one * (0.22f * f.Life / 0.6f);
-            }
+            _fx.Step(dt);
 
             Vector3 step = _players[_me].To - _players[_me].From; _lead = Vector3.Lerp(_lead, step.magnitude > 0.05f ? step.normalized * 1.3f : Vector3.zero, 1 - Mathf.Exp(-2.5f * dt));
             _camPos = Watch != null ? Watch.Value + new Vector3(0, 7.7f, -5.5f) * Away : Vector3.Lerp(_camPos, CameraGoal(), 1 - Mathf.Exp(-7 * dt)); _shake = Mathf.Max(0, _shake - dt);
@@ -157,6 +158,7 @@ namespace RaccoonRush.Game
         void DrawRaccoon(Raccoon p, Actor a, float blend, float dt)
         {
             Vector3 at = On(Vector3.Lerp(a.From, a.To, blend)); var h = _m.Human;
+            if (Vector3.Distance(a.From, a.To) * Rules.TickRate > 4.2f && (_dust[p.Id] -= dt) <= 0) { _dust[p.Id] = 0.16f; _fx.Dust(Dusty, at + Vector3.up * 0.08f, 1, 0.20f, 0.5f); }
             var s = new RaccoonState
             {
                 Speed = Vector3.Distance(a.From, a.To) * Rules.TickRate, Load = p.Carried.Count, StunLeft = p.Stun, Dashing = p.DashLeft > 0, Stuck = p.Stuck > 0, Splatted = p.Splat > 0,
@@ -167,40 +169,11 @@ namespace RaccoonRush.Game
             if (a.StackCount == p.Carried.Count) return;
             // The loot tower shows everyone who is worth robbing.
             if (a.Stack != null) Object.Destroy(a.Stack);
-            a.StackCount = p.Carried.Count; a.Stack = new GameObject("Stack"); a.Stack.transform.SetParent(a.Raccoon.Paws, false);
+            a.StackCount = p.Carried.Count; a.Stack = new GameObject("Stack"); a.Stack.transform.SetParent(a.Raccoon.Paws, false); float top = -0.05f;
             for (int i = 0; i < p.Carried.Count; i++)
             {
                 var g = Art.Loot(a.Stack.transform, p.Carried[i]); g.transform.localScale = Vector3.one * 0.75f;
-                g.transform.localPosition = new Vector3(0.03f * (i % 2 * 2 - 1), i * 0.28f - 0.05f, 0); g.transform.localRotation = Quaternion.Euler(0, i * 37, 0);
-            }
-        }
-
-        void DrawHuman(float blend, float dt)
-        {
-            var h = _m.Human; Transform t = _human.Go.transform; Vector3 dir = _human.To - _human.From;
-            t.localPosition = On(Vector3.Lerp(_human.From, _human.To, blend));
-            if (!h.Awake || h.Trip > 0)
-            {
-                t.localRotation = Quaternion.Euler(-90, h.Awake ? Time.time * 200 : 90, 0); t.localPosition += new Vector3(h.Awake ? 0 : 0.85f, 0.30f, 0); return;
-            }
-            if (dir.sqrMagnitude > 1e-5f) t.localRotation = Quaternion.Slerp(t.localRotation, Quaternion.LookRotation(dir), 1 - Mathf.Exp(-10 * dt));
-            t.localPosition += Vector3.up * (Mathf.Abs(Mathf.Sin(Time.time * 9)) * 0.14f);
-        }
-
-        void DrawDog(float blend, float dt)
-        {
-            Transform t = _dog.Go.transform; Vector3 dir = _dog.To - _dog.From; bool down = _m.Dog.Trip > 0;
-            t.localPosition = On(Vector3.Lerp(_dog.From, _dog.To, blend)) + Vector3.up * (down ? 0.2f : Mathf.Abs(Mathf.Sin(Time.time * (_m.Dog.Target >= 0 ? 16 : 7))) * 0.12f);
-            if (down) t.localRotation = Quaternion.Euler(0, Time.time * 200, 90);
-            else if (dir.sqrMagnitude > 1e-5f) t.localRotation = Quaternion.Slerp(t.localRotation, Quaternion.LookRotation(dir), 1 - Mathf.Exp(-10 * dt));
-        }
-
-        void Burst(Vector3 at, Color c, int n)
-        {
-            for (int i = 0; i < n && _puffs.Count < 80; i++)
-            {
-                Vector3 v = Random.insideUnitSphere * 4; v.y = Mathf.Abs(v.y) + 2;
-                _puffs.Add(new Puff { Go = Art.Part(PrimitiveType.Cube, _root, at, Vector3.one * 0.2f, c), Vel = v, Life = Random.Range(0.35f, 0.6f) });
+                g.transform.localPosition = new Vector3(0.03f * (i % 2 * 2 - 1), top, 0); top += Art.LootHeight[p.Carried[i]] * 0.66f; g.transform.localRotation = Quaternion.Euler(0, i * 37, 0);
             }
         }
 

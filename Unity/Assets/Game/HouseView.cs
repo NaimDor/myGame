@@ -39,6 +39,9 @@ namespace RaccoonRush.Game
             Floor(plan); foreach (var b in _bins.Values) Make("House", b, _paint, true); Halos(plan); Shine(plan);
         }
 
+        /// <summary>The floor of a room, for the menu stage.</summary>
+        public static Material FloorOf(Core.Room r) { if (_kit == null) Load(); return Floors[r]; }
+
         static void Load()
         {
             _kit = new HouseKit(Resources.Load<TextAsset>("House/House").bytes); _paint = new Material(Resources.Load<Shader>("House")); _glow = new Material(Resources.Load<Shader>("Glow"));
@@ -147,8 +150,11 @@ namespace RaccoonRush.Game
             var l = new HouseLight(plan, _kit); var t = new Texture2D(l.Width, l.Height, TextureFormat.RGBAHalf, false, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             var px = new ushort[l.Cells.Length]; for (int i = 0; i < px.Length; i++) px[i] = Mathf.FloatToHalf(l.Cells[i]);
             t.SetPixelData(px, 0); t.Apply(false, true); _made.Add(t); const float m = HouseLight.Margin; float per = HouseLight.PerMeter;
-            Shader.SetGlobalTexture(LightId, t); Shader.SetGlobalVector(RectId, new Vector4(-m, -m, per / l.Width, per / l.Height));
+            Light(t, new Vector4(-m, -m, per / l.Width, per / l.Height));
         }
+
+        /// <summary>Which baked light everything uses from now on: colour in rgb, how open the floor is in alpha. rect is the map corner, then one over the size.</summary>
+        public static void Light(Texture t, Vector4 rect) { Shader.SetGlobalTexture(LightId, t); Shader.SetGlobalVector(RectId, rect); }
 
         /// <summary>0 is dark, 1 is normal.</summary>
         public static void Lamps(float power) => Shader.SetGlobalFloat(LampsId, power);

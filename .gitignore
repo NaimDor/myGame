@@ -16,3 +16,4 @@ Unity/[Bb]uild*/
 *.mobileprovision
 *.keystore
 *.ulf
+__pycache__/

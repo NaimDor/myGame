@@ -31,9 +31,10 @@ namespace RaccoonRush.Game
         IEnumerator Tour()
         {
             Time.captureFramerate = 30;   // game time follows the frames, however slowly they are drawn
-            yield return new WaitForSeconds(1); yield return Shot("01-menu"); _screen = Screens.Raccoons;
+            yield return new WaitForSeconds(1); yield return Shot("01-menu"); _screen = Screens.Settings; yield return new WaitForSeconds(0.2f); yield return Shot("01-settings"); _screen = Screens.Raccoons;
             for (int i = 0; i < RaccoonModel.All.Length; i++) { _who = i; Dress(); yield return new WaitForSeconds(1.4f); yield return Shot("02-" + RaccoonModel.All[i]); }
             _screen = Screens.Wardrobe;
+            for (_page = 0; _page < 4; _page++) { yield return new WaitForSeconds(0.5f); yield return Shot("02-outfits" + _page); } _page = 0;
             for (int i = 0; i < Catalog.All.Length; i++) { _stage.Dress(i % RaccoonModel.All.Length, new[] { Catalog.All[i] }); yield return new WaitForSeconds(1.2f); yield return Shot("03-" + Catalog.All[i].Id); }
             // Two random houses: the whole of each from above, then every room as the player sees it.
             _who = 0; Dress(); _autoplay = _photo = true;
@@ -47,7 +48,21 @@ namespace RaccoonRush.Game
                 }
                 _view.Watch = MatchView.World(h.Cans[0]) + new Vector3(2, 0, -1.5f); yield return new WaitForSeconds(0.2f); yield return Shot($"07-house{day}-garden");
             }
-            _daily = NoDaily; _photo = false;
+            // Everything close up: loot, gadgets, then the human and the dog in all they do.
+            for (int day = 1; ; day++) { _daily = day; Begin(); if (_match.Twist == Twist.GuardDog) break; }
+            _count = 99; var root = new GameObject("Close").transform; Vector3 mid = MatchView.World(_match.House.Bed); _view.Away = 0.42f; _view.Watch = mid + new Vector3(-0.2f, 0.4f, 0); yield return new WaitForSeconds(1.5f); yield return Shot("08-asleep");
+            var spot = MatchView.World(_match.House.Cans[0]) + new Vector3(1.5f, 0, -1.5f); root.position = spot; _view.Watch = spot; _view.Away = 0.62f;
+            for (int k = 0; k < 7; k++) { var g = Art.Loot(root, k).transform; g.localPosition = new Vector3(k * 1.05f - 3.2f, 0, 0.9f); g.localScale = Vector3.one * 1.3f; }
+            for (int k = 1; k < 9; k++) { var g = Art.Gadget(root, (Gadget)k).transform; g.localPosition = new Vector3(k * 0.92f - 4.1f, 0.3f, -0.9f); g.localScale = Vector3.one * 1.3f; }
+            yield return new WaitForSeconds(0.1f); yield return Shot("08-things"); foreach (Transform c in root) Destroy(c.gameObject);
+            var fx = new Effects(root); var man = new HumanView(root, new Vector3(0, 0, 60)); var dog = new DogView(root); Art.Cloud(root, 1.8f).transform.localPosition = new Vector3(3, 0, 1.2f);
+            for (int k = 0; k < 6; k++)
+            {
+                bool trip = k == 4, hunt = k == 2 || k == 3; float go = k == 0 ? 0 : hunt ? 4.5f : 2; var way = Quaternion.Euler(0, 150 + k * 45, 0) * Vector3.forward * (trip || k == 5 ? 0.01f : go);
+                for (int i = 0; i < 26 + k * 4; i++) { man.Draw(true, trip, hunt, new Vector3(-1.4f, 0, 0), way, 0.033f, fx); dog.Draw(hunt, trip, new Vector3(1.2f, 0, -0.3f), way, 0.033f); if (i == 24) { fx.Burst(k % 2 == 0 ? "star" : "coin", null, new Vector3(3, 0.6f, -0.5f), 10, 0.3f); fx.Dust(new Color32(226, 221, 236, 255), new Vector3(0, 0.2f, -1.4f), 6, 0.4f); } fx.Step(0.033f); }
+                yield return Shot("08-close-" + k);
+            }
+            Destroy(root.gameObject); _daily = NoDaily; _photo = false;
             Begin(); yield return new WaitForSeconds(2.5f); yield return Shot("04-countdown"); yield return new WaitForSeconds(1);
             for (int i = 0; i < 24 && _screen == Screens.Playing; i++) { yield return new WaitForSeconds(i < 12 ? 0.7f : 4); yield return Shot("05-match-" + i.ToString("00")); }
             while (_screen == Screens.Playing) { for (int k = 0; k < 60 && !_match.Over; k++) { for (int i = 0; i < 4; i++) _inputs[i] = _bots[i].Decide(_match); _match.Tick(_inputs); _view.OnTick(); } yield return null; }

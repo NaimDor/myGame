@@ -9,7 +9,7 @@ namespace RaccoonRush.Game
     {
         public const float Size = 0.92f;   // model metres to game metres
         static readonly RaccoonModel[] Models = new RaccoonModel[RaccoonModel.All.Length]; static readonly Mesh[] Meshes = new Mesh[RaccoonModel.All.Length]; static readonly Material[] Paints = new Material[RaccoonModel.All.Length];
-        static Mesh _star, _ring;
+        static readonly Dictionary<int, Mesh> Rings = new Dictionary<int, Mesh>();
 
         public readonly RaccoonRig Rig; public readonly Transform Root, Body, Paws; readonly Transform[] _bones = new Transform[RaccoonRig.BoneCount]; readonly SkinnedMeshRenderer _skin;
         readonly OutfitView _outfit; readonly Transform _stars; readonly float _size; float _yaw; bool _first = true;
@@ -22,8 +22,8 @@ namespace RaccoonRush.Game
             _skin = new GameObject("Skin").AddComponent<SkinnedMeshRenderer>(); _skin.transform.SetParent(Body, false); _skin.sharedMesh = Meshes[who]; _skin.bones = _bones; _skin.sharedMaterial = Paints[who];
             _skin.quality = SkinQuality.Bone4; _skin.localBounds = new Bounds(new Vector3(0, 0.9f, -0.3f), new Vector3(3, 3, 3.5f));
             Paws = new GameObject("Paws").transform; Paws.SetParent(Body, false);
-            _stars = new GameObject("Stars").transform; _stars.SetParent(Body, false); Material gold = Art.Paint(new Color(1f, 0.82f, 0.25f));
-            for (int i = 0; i < 4; i++) Shape(_stars, Star(), gold).transform.localScale = Vector3.one * 0.10f;
+            _stars = new GameObject("Stars").transform; _stars.SetParent(Body, false);
+            for (int i = 0; i < 4; i++) Art.Make(_stars, "air_star", null, false).transform.localScale = Vector3.one * 0.24f;
             _outfit = new OutfitView(this, parent, outfit); Pose(new RaccoonState(), Vector3.zero, Vector3.forward, 0.02f);
         }
 
@@ -61,7 +61,7 @@ namespace RaccoonRush.Game
             if (Rig.Dizzy)
             {
                 _stars.localPosition = From(Rig.HeadTop) + Vector3.up * 0.10f;
-                for (int i = 0; i < 4; i++) { float a = Time.time * 5 + i * Mathf.PI / 2; var t = _stars.GetChild(i); t.localPosition = new Vector3(Mathf.Cos(a) * 0.34f, Mathf.Sin(a * 2) * 0.05f, Mathf.Sin(a) * 0.34f); t.localRotation = Quaternion.Euler(50, Time.time * 200, 0); }
+                for (int i = 0; i < 4; i++) { float a = Time.time * 5 + i * Mathf.PI / 2; var t = _stars.GetChild(i); t.localPosition = new Vector3(Mathf.Cos(a) * 0.34f, Mathf.Sin(a * 2) * 0.05f, Mathf.Sin(a) * 0.34f); t.localRotation = Quaternion.Inverse(Body.rotation) * Quaternion.Euler(MatchView.Pitch, 0, Time.time * 200); }
             }
             _outfit.Draw(dt);
         }
@@ -70,36 +70,22 @@ namespace RaccoonRush.Game
         public void Kick(Vector3 velocity) { _outfit.Kick(velocity); Rig.Kick(To(velocity)); }
         public void Dispose() { _outfit.Dispose(); Object.Destroy(Root.gameObject); }
 
-        /// <summary>A flat coloured ring on the floor, so each player is easy to follow.</summary>
+        /// <summary>A coloured ring on the floor with soft rounded edges, so each player is easy to follow.</summary>
         public static GameObject Ring(Transform parent, Color c, float radius)
         {
-            if (_ring == null)
+            Color32 paint = c; int key = paint.r << 16 | paint.g << 8 | paint.b; paint.a = 92;   // glows a little
+            if (!Rings.TryGetValue(key, out var mesh) || mesh == null)
             {
-                const int n = 40; var v = new Vector3[n * 2]; var t = new int[n * 6]; var up = new Vector3[n * 2];
-                for (int i = 0; i < n; i++)
+                const int n = 48, rows = 5; var v = new Vector3[n * rows]; var up = new Vector3[n * rows]; var k = new Color32[n * rows]; var uv = new Vector2[n * rows]; var t = new List<int>();
+                for (int i = 0; i < n; i++) for (int r = 0; r < rows; r++)
                 {
-                    float a = i * Mathf.PI * 2 / n; v[i * 2] = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)); v[i * 2 + 1] = v[i * 2] * 0.86f; up[i * 2] = up[i * 2 + 1] = Vector3.up; int p = i * 2, q = (i + 1) % n * 2;
-                    new[] { p, p + 1, q, q, p + 1, q + 1 }.CopyTo(t, i * 6);
+                    float a = i * Mathf.PI * 2 / n, b = r * Mathf.PI / (rows - 1); Vector3 o = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)); int q = i * rows + r, w = (i + 1) % n * rows + r;
+                    v[q] = o * (1 - 0.07f + 0.07f * Mathf.Cos(b)) + Vector3.up * (0.030f * Mathf.Sin(b)); up[q] = (o * Mathf.Cos(b) + Vector3.up * (0.4f + Mathf.Sin(b))).normalized; k[q] = paint; uv[q] = Vector2.one;
+                    if (r + 1 < rows) t.AddRange(new[] { q, q + 1, w, w, q + 1, w + 1 });
                 }
-                _ring = new Mesh { vertices = v, normals = up, triangles = t };
+                mesh = Rings[key] = new Mesh { name = "Ring", vertices = v, normals = up, colors32 = k, uv = uv, triangles = t.ToArray() };
             }
-            var g = Shape(parent, _ring, Art.Paint(c)); g.transform.localScale = Vector3.one * radius; g.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; return g;
-        }
-
-        static GameObject Shape(Transform parent, Mesh mesh, Material paint)
-        {
-            var g = new GameObject(mesh.name); g.transform.SetParent(parent, false); g.AddComponent<MeshFilter>().sharedMesh = mesh; g.AddComponent<MeshRenderer>().sharedMaterial = paint; return g;
-        }
-
-        static Mesh Star()
-        {
-            if (_star != null) return _star; var v = new List<Vector3>(); var t = new List<int>();
-            for (int side = -1; side <= 1; side += 2) for (int i = 0; i < 10; i++)
-            {
-                Vector3 P(int k) { float a = k * Mathf.PI / 5, r = k % 2 == 0 ? 1 : 0.48f; return new Vector3(Mathf.Sin(a) * r, 0, Mathf.Cos(a) * r); }
-                int n = v.Count; v.Add(new Vector3(0, 0.35f * side, 0)); v.Add(P(i)); v.Add(P(i + 1)); t.AddRange(side > 0 ? new[] { n, n + 1, n + 2 } : new[] { n, n + 2, n + 1 });
-            }
-            _star = new Mesh { name = "Star", vertices = v.ToArray(), triangles = t.ToArray() }; _star.RecalculateNormals(); return _star;
+            var g = Art.Make(parent, mesh, null, false); g.transform.localScale = new Vector3(radius, 1, radius); return g;
         }
     }
 }

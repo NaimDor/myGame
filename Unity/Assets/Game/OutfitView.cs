@@ -8,12 +8,12 @@ namespace RaccoonRush.Game
     public sealed class OutfitView
     {
         sealed class Worn { public Item Item; public Transform At; public Vector3 From; public float Scale; public bool Tip; }
-        sealed class Soft { public Worn On; public SoftItem Item; public Transform[] Beads; public Transform End; public Mesh Cloth; public GameObject ClothGo; public Vector3[] Verts; }
+        sealed class Soft { public Worn On; public SoftItem Item; public SoftMesh Rope; public Transform End; public Mesh Cloth; public Vector3[] Verts; }
         readonly List<Worn> _worn = new List<Worn>(); readonly List<Soft> _soft = new List<Soft>(); readonly RaccoonView _wearer; readonly Transform _root;
 
         public OutfitView(RaccoonView wearer, Transform world, IEnumerable<Item> items)
         {
-            _wearer = wearer; _root = new GameObject("Outfit").transform; _root.SetParent(world, false);
+            _wearer = wearer; _root = new GameObject("Outfit").transform; _root.SetParent(world, false); _root.position = Vector3.zero;   // soft parts are in world positions
             foreach (var i in items)
             {
                 Catalog.Fit(i, out var from, out float scale, out bool tip); var w = new Worn { Item = i, From = From(from), Scale = scale, Tip = tip, At = new GameObject(i.Id).transform };
@@ -33,14 +33,12 @@ namespace RaccoonRush.Game
                     int d = y * s.Columns + x, a = d - s.Columns - 1, b = a + 1, e = d - 1;
                     tri.AddRange(new[] { a, b, d, a, d, e, n + a, n + d, n + b, n + a, n + e, n + d });   // both sides, each with its own lighting
                 }
-                v.Cloth = new Mesh { vertices = v.Verts, triangles = tri.ToArray() }; v.Cloth.MarkDynamic();
-                v.ClothGo = new GameObject("Cloth"); v.ClothGo.transform.SetParent(_root, false);
-                v.ClothGo.AddComponent<MeshFilter>().sharedMesh = v.Cloth; v.ClothGo.AddComponent<MeshRenderer>().sharedMaterial = Art.Paint(c);
-                return v;
+                var paint = new Color32[n * 2]; var uv = new Vector2[n * 2]; bool gold = on.Item.Id == "goldcape"; Color32 cloth = c, hem = Color.Lerp(c, gold ? new Color(1, 0.96f, 0.75f) : new Color(1, 0.80f, 0.35f), 0.85f); cloth.a = (byte)(gold ? 150 : 225); hem.a = 160;
+                for (int k = 0; k < n * 2; k++) { paint[k] = k % n / s.Columns == rows - 1 ? hem : cloth; uv[k] = Vector2.one; }
+                v.Cloth = new Mesh { vertices = v.Verts, colors32 = paint, uv = uv, triangles = tri.ToArray() }; v.Cloth.MarkDynamic(); Art.Make(_root, v.Cloth); return v;
             }
-            v.Beads = new Transform[s.Points.Length - 1];
-            for (int i = 0; i < v.Beads.Length; i++) v.Beads[i] = Art.Part(PrimitiveType.Capsule, _root, Vector3.zero, Vector3.one, c).transform;
-            if (s.EndRadius > 0) v.End = Art.Part(PrimitiveType.Sphere, _root, Vector3.zero, Vector3.one, Art.Hex(s.EndColor)).transform;
+            v.Rope = new SoftMesh(s, on.Item.Id); Art.Make(_root, v.Rope.Mesh);
+            if (s.EndRadius > 0) { string end = "air_end_" + on.Item.Id; v.End = (Art.Has(end) ? Art.Make(_root, end) : Art.Make(_root, "air_end", (Color32)Art.Hex(s.EndColor))).transform; }
             return v;
         }
 
@@ -66,20 +64,17 @@ namespace RaccoonRush.Game
                     for (int i = 0; i < p.Length; i++) s.Verts[i] = s.Verts[i + p.Length] = From(p[i]);
                     s.Cloth.vertices = s.Verts; s.Cloth.RecalculateNormals(); s.Cloth.RecalculateBounds(); continue;
                 }
-                for (int i = 0; i < s.Beads.Length; i++)
-                {
-                    Vector3 a = From(p[i]), b = From(p[i + 1]), d = b - a; float r = (s.Item.Radius[i] + s.Item.Radius[i + 1]) * k;   // average radius as a width
-                    s.Beads[i].position = (a + b) / 2; s.Beads[i].localScale = new Vector3(r, d.magnitude / 2 + r * 0.25f, r);
-                    if (d.sqrMagnitude > 1e-8f) s.Beads[i].rotation = Quaternion.FromToRotation(Vector3.up, d);
-                }
-                if (s.End != null) { s.End.position = From(p[p.Length - 1]); s.End.localScale = Vector3.one * (s.Item.EndRadius * 2 * k); }
+                s.Rope.Draw(s.Item, k);
+                if (s.End == null) continue;
+                Vector3 last = From(p[p.Length - 1]), up = (From(p[p.Length - 2]) - last).normalized, ahead = Vector3.ProjectOnPlane(a0.forward, up);
+                s.End.position = last; s.End.localScale = Vector3.one * (s.Item.EndRadius * k); if (ahead.sqrMagnitude > 1e-6f) s.End.rotation = Quaternion.LookRotation(ahead, up);
             }
         }
 
         public void Kick(Vector3 velocity) { foreach (var s in _soft) s.Item.Kick(To(velocity)); }
         public void Dispose()
         {
-            foreach (var s in _soft) if (s.Cloth != null) Object.Destroy(s.Cloth);
+            foreach (var s in _soft) Object.Destroy(s.Cloth != null ? s.Cloth : s.Rope.Mesh);
             Object.Destroy(_root.gameObject);
         }
     }
