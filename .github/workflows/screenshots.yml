@@ -54,7 +54,7 @@ jobs:
           play() {   # direct or relay
             d="$PWD/online-$1"; mkdir -p "$d"
             for who in host guest; do HOME="$d/$who" timeout 700 xvfb-run -a -s "-screen 0 854x480x24" "$game" -tour "$d" -online $who $1 -force-glcore -screen-width 854 -screen-height 480 -screen-fullscreen 0 -logFile "$d/$who.log" & done; wait
-            echo "== $1"; grep -ahE "^ONLINE|^Relay|^Online|Exception" "$d"/*.log | sort | uniq | head -40
+            echo "== $1"; grep -ahE "^ONLINE|^Relay|^Online" "$d"/*.log | sort | uniq | head -40; grep -ah -A5 "Exception" "$d"/*.log | head -20
             a=$(grep -ah "ONLINE host RESULT" "$d/host.log" | cut -d' ' -f3-); b=$(grep -ah "ONLINE guest RESULT" "$d/guest.log" | cut -d' ' -f3-)
             if [ -z "$a" ] || [ "$a" != "$b" ] || ! grep -aq "ONLINE guest DONE" "$d/guest.log"; then echo "::error::Online test ($1) failed: host '$a', guest '$b'"; failed=1; fi
             for f in "$d"/*.png; do cp "$f" "shots/09-$1-$(basename "$f")"; done

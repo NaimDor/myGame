@@ -45,8 +45,8 @@ namespace RaccoonRush.Game
             Title(bx - 21 * U, 12, 13, "RACCOON", Gold); Title(bx + 27 * U, 13.5f, 13, "RUSH", Orange); Label(bx, 24.5f, 3.6f, "Grab loot, bank it, don't wake the human.", Cream);
             if (Press(bx, 37.5f, "PLAY", 76, 18, Orange, Icons.Loot(LootKind.Golden), 9)) { _daily = NoDaily; Begin(); }
             int todays = PlayerPrefs.GetInt(DailyKey(Today), 0); var wait = DailyHouse.UntilNext(System.DateTime.UtcNow);
-            if (Press(bx - 19.5f * U, 55.5f, "FRIENDS", 37, 13.5f, Green, Icons.Face((_who + 1) % RaccoonModel.All.Length), 4.8f)) { _notice = ""; _screen = Screens.Friends; }
-            if (Press(bx + 19.5f * U, 55.5f, "DAILY HOUSE", 37, 13.5f, Blue, Icons.Human(false), 3.9f)) { _daily = Today; Begin(); }
+            if (Press(bx - 19.5f * U, 55.5f, "FRIENDS", 37, 13.5f, Green, Icons.Face((_who + 1) % RaccoonModel.All.Length), 4.4f)) { _notice = ""; _screen = Screens.Friends; }
+            if (Press(bx + 19.5f * U, 55.5f, "DAILY", 37, 13.5f, Blue, Icons.Human(false), 4.8f)) { _daily = Today; Begin(); }
             Label(bx, 66.3f, 3.1f, (todays > 0 ? $"Today's best: {todays}.  " : "Daily house: the same for everyone.  ") + $"New one in {(int)wait.TotalHours}h {wait.Minutes}m", Cream);
             if (Press(bx - 26.5f * U, 77.8f, "RACCOON", 25, 14, Purple, Icons.Face(_who), 3.4f, true)) _screen = Screens.Raccoons;
             if (Press(bx, 77.8f, "OUTFITS", 25, 14, Purple, Icons.Outfit(_who, Catalog.Find("crown")), 3.4f, true)) { _screen = Screens.Wardrobe; _page = 0; }
@@ -224,7 +224,7 @@ namespace RaccoonRush.Game
             var r = Units(x, y, width, height); float down = Raise(r, c, Mathf.Min(4.5f, height / 2)) / U;
             if (icon == null) Label(x, y + down, size, s, Color.white);
             else if (above) { float k = height * 1.0f; Icon(new Rect(x - k / 2 * U, r.y + (down - height * 0.20f) * U, k * U, k * U), icon); Label(x, y + down + height * 0.30f, size, s, Color.white); }
-            else { float k = height * 1.18f; Icon(new Rect(r.x + 1.5f * U, r.y + (down - height * 0.13f) * U, k * U, k * U), icon); Label(x + height * 0.42f * U, y + down, size, s, Color.white); }
+            else { float k = height * 1.18f; Icon(new Rect(r.x + 1.5f * U, r.y + (down - height * 0.13f) * U, k * U, k * U), icon); Label(x + (width < 50 ? k * 0.5f + 0.4f : height * 0.42f) * U, y + down, size, s, Color.white); }
             if (!GUI.Button(r, GUIContent.none, GUIStyle.none)) return false;
             Sound.Play(s == "BACK" || s == "MENU" || s == "LEAVE" || s == "CANCEL" ? "ui_back" : "ui_tap", 1, 1, 0, -1, 0, false); Haptics.Play(Buzz.Light); return true;
         }

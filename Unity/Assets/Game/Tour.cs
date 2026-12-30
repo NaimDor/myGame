@@ -44,7 +44,7 @@ namespace RaccoonRush.Game
             Log($"RESULT {string.Join(",", _match.Players.Select(p => p.Banked))} rank {string.Join("", _match.Ranking())}"); Log($"{n / (Time.realtimeSinceStartup - start):0} fps, took {Time.realtimeSinceStartup - start:0} s" + (g != null ? $", others {late * 33 / n} ms behind, own {ahead * 33 / n} ms ahead, longest silence {quiet * 33} ms" : ""));
             yield return new WaitForSeconds(2); yield return Shot(me + "-3-results");
             // Once more, and then the host walks out: the guest must be told.
-            if (host) { ((HostParty)_party).StartMatch(5); yield return new WaitForSeconds(8); Log("LEAVING"); LeaveRoom(); yield return new WaitForSeconds(1); }
+            if (host) { ((HostParty)_party).StartMatch(5); yield return new WaitForSeconds(8); Log("LEAVING"); LeaveRoom(); _screen = Screens.Menu; yield return new WaitForSeconds(1); }
             else { yield return Until(() => _party == null, 60); if (_party != null) { Stop("not told that the host left"); yield break; } Log("TOLD " + _notice); yield return new WaitForSeconds(0.5f); yield return Shot(me + "-4-left"); }
             Log("DONE"); Application.Quit();
         }
