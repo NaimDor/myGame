@@ -1,0 +1,32 @@
+name: Testers
+
+# Invites the people in the TESTERS secret as internal TestFlight testers of this app, and adds those who accepted to the
+# test group. Run it again after they accept. One friend per line: First Last email@example.com
+# Nothing personal is printed, because this log is public. Without the secret it only checks the key.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['tools/Testers/**', '.github/workflows/testers.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testers
+
+jobs:
+  invite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 -m venv v && v/bin/pip install -q "pyjwt[crypto]==2.10.1"
+      - run: v/bin/python tools/Testers/invite.py
+        env:
+          KEY: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          BUNDLE_ID: ${{ vars.BUNDLE_ID }}
+          TESTERS: ${{ secrets.TESTERS }}
