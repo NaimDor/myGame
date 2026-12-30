@@ -28,7 +28,7 @@ namespace RaccoonRush.Game
         {
             // A smaller buffer, so a sound comes with the touch and not after it.
             var c = AudioSettings.GetConfiguration(); if (c.dspBufferSize != 512) { c.dspBufferSize = 512; AudioSettings.Reset(c); }
-            if (Object.FindFirstObjectByType<AudioListener>() == null) host.AddComponent<AudioListener>();
+            var ear = Object.FindFirstObjectByType<AudioListener>(); if (ear == null) ear = host.AddComponent<AudioListener>(); ear.gameObject.AddComponent<Limiter>();
             foreach (var a in Resources.LoadAll<AudioClip>("Sound")) { Clips[a.name] = a; string s = a.name.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9'); if (s != a.name) { Variants.TryGetValue(s, out int n); Variants[s] = n + 1; } }
             for (int i = 0; i < Voices; i++) { Pool.Add(Source(host, "Voice")); Until.Add(0); }
             _menu = Endless(host, "music_menu"); _sneak = Endless(host, "music_sneak"); _chase = Endless(host, "music_chase"); _garden = Endless(host, "amb_garden"); _house = Endless(host, "amb_house"); StartLoops();

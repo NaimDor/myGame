@@ -34,7 +34,7 @@ namespace RaccoonRush.Game
         IEnumerator Film()
         {
             string folder = _tour + "-film"; Directory.CreateDirectory(folder); int channels = AudioSettings.speakerMode == AudioSpeakerMode.Mono ? 1 : 2; if (!AudioRenderer.Start()) { Debug.LogError("Can't record sound"); yield break; }
-            File.WriteAllText(Path.Combine(folder, "sound.txt"), AudioSettings.outputSampleRate + " " + channels); _track = new BinaryWriter(File.Create(Path.Combine(folder, "sound.raw"))); var t = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
+            File.WriteAllText(Path.Combine(folder, "sound.txt"), AudioSettings.outputSampleRate + " " + channels + "\n"); _track = new BinaryWriter(File.Create(Path.Combine(folder, "sound.raw"))); var t = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
             while (true)
             {
                 yield return new WaitForEndOfFrame(); int n = AudioRenderer.GetSampleCountForCaptureFrame() * channels; if (n <= 0) continue;
@@ -82,7 +82,7 @@ namespace RaccoonRush.Game
             for (int i = 0; i < 24 && _screen == Screens.Playing; i++) { yield return new WaitForSeconds(i < 12 ? 0.7f : 4); yield return Shot("05-match-" + i.ToString("00")); }
             _filming = false; while (_screen == Screens.Playing && _match.Time < _match.Rules.MatchLength - 12) { for (int k = 0; k < 60 && !_match.Over; k++) { for (int i = 0; i < 4; i++) _inputs[i] = _bots[i].Decide(_match); _match.Tick(_inputs); _view.OnTick(); } yield return null; }
             _filming = true; while (_screen == Screens.Playing) yield return null;
-            yield return new WaitForSeconds(1.5f); yield return Shot("06-results"); yield return new WaitForSeconds(5); _filming = false; _track.Dispose(); Debug.Log($"Filmed {_frames} frames, loudest sample {_loudest:0.00}"); AudioRenderer.Stop(); Application.Quit();
+            yield return new WaitForSeconds(1.5f); yield return Shot("06-results"); yield return new WaitForSeconds(5); _filming = false; _track.Dispose(); Debug.Log($"Filmed {_frames} frames, loudest sample {_loudest:0.00}, before limiting {Limiter.Peak:0.00}, limited {Limiter.Caught} of {Limiter.All}"); AudioRenderer.Stop(); Application.Quit();
         }
 #endif
     }
