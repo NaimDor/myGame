@@ -30,7 +30,7 @@ namespace RaccoonRush.Game
         /// </summary>
         IEnumerator Online(bool host, bool relay)
         {
-            string me = host ? "host" : "guest", file = Path.Combine(_tour, "code.txt"); _autoplay = true; RelayLink.Player = me; Insight.Answer(true); OpenSession(); yield return new WaitForSeconds(1); _screen = Screens.Friends;
+            string me = host ? "host" : "guest", file = Path.Combine(_tour, "code.txt"); _autoplay = true; RelayLink.Player = me; if (!Insight.On) { Insight.Answer(true); OpenSession(); } yield return new WaitForSeconds(1); _screen = Screens.Friends;
             void Log(string s) => Debug.Log("ONLINE " + me + " " + s); void Stop(string s) { Log("FAILED " + s); Application.Quit(1); }
             if (host) { if (relay) OpenRoom(null); else _link = RelayLink.Direct(true, 7979); } else { while (!File.Exists(file)) yield return new WaitForSeconds(0.2f); yield return new WaitForSeconds(0.5f); if (relay) OpenRoom(File.ReadAllText(file)); else _link = RelayLink.Direct(false, 7979); }
             yield return Until(() => _screen == Screens.Lobby || _notice != "", 40); if (_screen != Screens.Lobby) { Stop("no room: " + _notice); yield break; }
@@ -75,7 +75,7 @@ namespace RaccoonRush.Game
         IEnumerator Tour()
         {
             Time.captureFramerate = 30;   // game time follows the frames, however slowly they are drawn
-            StartCoroutine(Film()); yield return new WaitForSeconds(1); yield return Shot("01-ask"); Insight.Answer(true); OpenSession(); yield return new WaitForSeconds(0.2f); yield return Shot("01-gift"); _gift = false; _filming = true; yield return new WaitForSeconds(3); _filming = false; yield return Shot("01-menu"); _screen = Screens.Settings; yield return new WaitForSeconds(0.2f); yield return Shot("01-settings"); _screen = Screens.Friends; yield return new WaitForSeconds(0.2f); yield return Shot("01-friends"); _screen = Screens.Join; _typed = "B7K"; yield return new WaitForSeconds(0.2f); yield return Shot("01-join"); _typed = ""; _screen = Screens.Raccoons;
+            StartCoroutine(Film()); yield return new WaitForSeconds(1); yield return Shot("01-ask"); if (!Insight.On) { Insight.Answer(true); OpenSession(); } yield return new WaitForSeconds(0.2f); yield return Shot("01-gift"); _gift = false; _filming = true; yield return new WaitForSeconds(3); _filming = false; yield return Shot("01-menu"); _screen = Screens.Settings; yield return new WaitForSeconds(0.2f); yield return Shot("01-settings"); _screen = Screens.Friends; yield return new WaitForSeconds(0.2f); yield return Shot("01-friends"); _screen = Screens.Join; _typed = "B7K"; yield return new WaitForSeconds(0.2f); yield return Shot("01-join"); _typed = ""; _screen = Screens.Raccoons;
             for (int i = 0; i < RaccoonModel.All.Length; i++) { _who = i; Dress(); yield return new WaitForSeconds(1.4f); yield return Shot("02-" + RaccoonModel.All[i]); }
             _screen = Screens.Wardrobe;
             for (_page = 0; _page < 4; _page++) { yield return new WaitForSeconds(0.5f); yield return Shot("02-outfits" + _page); } _page = 0;

@@ -64,7 +64,7 @@ namespace RaccoonRush.Game
                 if (Press(cx + (n - (options.Length - 1) / 2f) * 44 * U, 52, options[n] + " fps", 40, 13, _fps.Chosen == options[n] ? Green : Slate, null, 5.2f)) _fps.Choose(options[n]);
             Label(cx, 63, 3.6f, FrameRate.Hint(_fps.Chosen), Cream);
             if (Press(cx - 34 * U, 73, _fps.ShowCounter ? "FPS counter: on" : "FPS counter: off", 62, 11.5f, _fps.ShowCounter ? Green : Slate, null, 4.6f)) _fps.ToggleCounter();
-            if (Press(cx + 34 * U, 73, Insight.On ? "Share play data: on" : "Share play data: off", 62, 11.5f, Insight.On ? Green : Slate, null, 4.6f)) { Insight.Answer(!Insight.On); if (Insight.On) OpenSession(); }
+            if (Press(cx + 34 * U, 73, Insight.On ? "Share play data: on" : "Share play data: off", 62, 11.5f, Insight.On ? Green : Slate, null, 4.6f)) { Insight.Answer(!Insight.On); if (Insight.On) OpenSession(); else Mark(false); }
             if (Press(cx, 87.5f, "BACK", 40, 11.5f, Blue, null, 5.2f)) _screen = Screens.Menu;
         }
 
