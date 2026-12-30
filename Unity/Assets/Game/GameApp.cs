@@ -4,11 +4,11 @@ using UnityEngine;
 
 namespace RaccoonRush.Game
 {
-    /// <summary>Starts itself in any scene: menu, 2-minute match against bots, results, again.</summary>
+    /// <summary>Starts itself in any scene: menu, 2-minute match against bots or friends, results, again.</summary>
     public sealed partial class GameApp : MonoBehaviour
     {
-        enum Screens { Menu, Settings, Wardrobe, Raccoons, Countdown, Playing, Results }
-        const int Me = 0;
+        enum Screens { Menu, Settings, Wardrobe, Raccoons, Countdown, Playing, Results, Friends, Join, Lobby }
+        int _me; int Me => _me;   // your seat; always 0 unless you joined a friend's room
         static readonly string[] Names = { "You", "", "", "" };   // the others are called what they are
         static readonly string[] About = { "The planner. Always has a bag ready.", "Small, fast, looks innocent.", "Has never once been caught. So Slick says.", "Lost half an ear to a toaster. Won.", "Came for the cake. Stayed for the cake.", "Steals only what sparkles." };
         static readonly string[] GadgetNames = { "Throw loot", "Pillow", "Squeaky toy", "Banana", "Pots", "Tomato", "Stinky sock", "Glue", "Fake loot" };
@@ -37,13 +37,19 @@ namespace RaccoonRush.Game
 
         void NewMatch()
         {
-            _view?.Dispose(); ulong seed = _daily != NoDaily ? DailyHouse.Seed(_daily) : (ulong)System.DateTime.UtcNow.Ticks;
+            _view?.Dispose(); _me = 0; Names[0] = "You"; ulong seed = _daily != NoDaily ? DailyHouse.Seed(_daily) : (ulong)System.DateTime.UtcNow.Ticks;
             _match = new Match(seed); _bots = Enumerable.Range(0, 4).Select(i => new Bot(i, seed, 0.55f)).ToArray();
             // Four different raccoons in every match: yours and three others.
             var pick = new Rng(seed + 7); var rest = Enumerable.Range(0, RaccoonModel.All.Length).Where(i => i != _who).ToList(); _cast[Me] = _who;
             for (int i = 1; i < 4; i++) { int k = pick.Range(rest.Count); _cast[i] = rest[k]; rest.RemoveAt(k); Names[i] = RaccoonModel.Names[_cast[i]]; }
+            Show(Outfits(seed));
+        }
+
+        /// <summary>Builds the house and everyone in it.</summary>
+        void Show(System.Collections.Generic.IEnumerable<Item>[] outfits)
+        {
             for (int i = 0; i < 4; i++) Art.PlayerColors[i] = Art.Hex(RaccoonModel.Colors[_cast[i]]);
-            _outfits = Outfits(seed); _view = new MatchView(_match, _cam, _light, Me, _outfits, _cast); _clock = 0; _bannerLeft = 0; _controls.Reset();
+            _outfits = outfits; _view = new MatchView(_match, _cam, _light, Me, _outfits, _cast); _clock = 0; _bannerLeft = 0; _controls.Reset();
         }
 
         /// <summary>Yours, and a random one for each bot so the shop advertises itself.</summary>
@@ -59,7 +65,7 @@ namespace RaccoonRush.Game
 
         void Update()
         {
-            float dt = Mathf.Min(Time.deltaTime, 0.1f); TourStep(); Sound.Step(dt); Music(); Icons.Step(); _bannerLeft -= dt; _bannerAge += dt; _fps.Count();
+            float dt = Mathf.Min(Time.deltaTime, 0.1f); TourStep(); StepParty(); Sound.Step(dt); Music(); Icons.Step(); _bannerLeft -= dt; _bannerAge += dt; _fps.Count();
             if (_screen == Screens.Countdown) { int was = Mathf.CeilToInt(_count); _count -= dt; int now = Mathf.CeilToInt(_count); if (now > 0 && now < was) Count(); }
             if (_screen == Screens.Countdown && _count <= 0) { _screen = Screens.Playing; _controls.Reset(); Sound.Play("go", 1, 1, 0, -1, 0, false); Haptics.Play(Buzz.Heavy); Say("GRAB THE LOOT!", 1.5f); }
             if (_screen == Screens.Playing)
@@ -67,13 +73,21 @@ namespace RaccoonRush.Game
                 _controls.Poll(); _clock += dt;
                 while (_clock >= Rules.Dt && !_match.Over)
                 {
-                    _clock -= Rules.Dt; _inputs[Me] = _controls.Take();
+                    _clock -= Rules.Dt;
+                    if (_party != null)
+                    {
+                        var mine = _controls.Take(); if (_autoplay) mine = _stand.Decide(_match);
+                        if (_party.Tick(mine) > 0) { _view.OnTick(); foreach (var e in _match.Events) Announce(e); }
+                        continue;
+                    }
+                    _inputs[Me] = _controls.Take();
                     for (int i = _autoplay ? 0 : 1; i < 4; i++) _inputs[i] = _bots[i].Decide(_match);
                     _match.Tick(_inputs); _view.OnTick(); foreach (var e in _match.Events) Announce(e);
                 }
                 if (_match.Over) Finish();
             }
             _stage.Show(!InMatch); if (InMatch) _view.Draw(_screen == Screens.Playing ? Mathf.Clamp01(_clock / Rules.Dt) : 1, dt, _screen == Screens.Playing); else _stage.Draw(_cam, _light, dt, _screen == Screens.Results);
+            _link?.Flush();
         }
 
         void Finish()

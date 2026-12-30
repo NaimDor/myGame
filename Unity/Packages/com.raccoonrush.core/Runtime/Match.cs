@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace RaccoonRush.Core
 {
     /// <summary>A full match. Call Tick at Rules.TickRate; read the state and Events to draw it.</summary>
-    public sealed class Match
+    public sealed partial class Match
     {
         public readonly Rules Rules; public readonly House House;
         public readonly Raccoon[] Players;
@@ -80,31 +80,10 @@ namespace RaccoonRush.Core
 
         void StepPlayer(Raccoon p, PlayerInput input)
         {
-            p.Stun = Down(p.Stun); p.Protected = Down(p.Protected); p.DashCooldown = Down(p.DashCooldown);
-            p.Splat = Down(p.Splat); p.Stuck = Down(p.Stuck);
-            if (p.Knock.Length > 0.3f) { p.Pos = House.Move(p.Pos, p.Knock * Dt, Rules.Radius); p.Knock *= 0.85f; }
-            if (!p.CanAct) { p.DashLeft = 0; p.Vel = Vec2.Zero; return; }
-
-            Vec2 move = input.Move.Clamped;
-            if (float.IsNaN(move.X) || float.IsNaN(move.Y)) move = Vec2.Zero;   // never trust a client
-            if (move.Length > 0.1f && p.DashLeft <= 0) p.Facing = move.Normalized;
-            if (p.Stuck > 0) { p.Vel = Vec2.Zero; if (input.UseGadget) UseGadget(p); return; }
-            if (input.Dash && p.DashCooldown <= 0)
-            {
-                p.DashLeft = Rules.DashTime; p.DashCooldown = Rules.DashCooldown;
-                AddNoise(Rules.DashNoise); Emit(EventKind.Dashed, p.Pos, p.Id);
-            }
-            Vec2 before = p.Pos;
-            bool ice = Twist == Twist.SlipperyFloors && !House.Garden(p.Pos);
-            if (p.DashLeft > 0) { p.Vel = p.Facing * SpeedOf(p); p.Pos = House.Move(p.Pos, p.Facing * (Rules.DashSpeed * Dt), Rules.Radius); p.DashLeft = Down(p.DashLeft); }
-            else
-            {
-                Vec2 want = move * (SpeedOf(p) * CloudFactor(p.Pos));
-                p.Vel = ice ? p.Vel + (want - p.Vel) * Rules.IceGrip : want;
-                p.Pos = House.Move(p.Pos, p.Vel * Dt, Rules.Radius);
-                if (ice) p.Vel = (p.Pos - before) * (1f / Dt);   // walls stop a slide
-            }
-            AddNoise(Vec2.Distance(before, p.Pos) * p.Weight * Rules.NoisePerWeightMetre);
+            if (!Walk(p, input, out Vec2 from, out bool dashed)) return;
+            if (p.Stuck > 0) { if (input.UseGadget) UseGadget(p); return; }
+            if (dashed) { AddNoise(Rules.DashNoise); Emit(EventKind.Dashed, from, p.Id); }
+            AddNoise(Vec2.Distance(from, p.Pos) * p.Weight * Rules.NoisePerWeightMetre);
 
             if (input.UseGadget) UseGadget(p);
             if (p.Carried.Count > 0 && Vec2.Distance(p.Pos, p.Can) < Rules.BankRange)
@@ -113,6 +92,36 @@ namespace RaccoonRush.Core
                 foreach (int k in p.Carried) if (k == LootKind.Golden) p.GoldenBanked++; else _lootTimers.Add(Rules.LootRespawn);
                 p.Carried.Clear(); Emit(EventKind.Banked, p.Pos, p.Id, value: v);
             }
+        }
+
+        /// <summary>
+        /// Moves one raccoon for one tick and nothing else, so that a phone in an online match can run its own raccoon ahead of the host's answer.
+        /// Returns false while it can't act. from is where the step began.
+        /// </summary>
+        public bool Walk(Raccoon p, PlayerInput input, out Vec2 from, out bool dashed)
+        {
+            dashed = false;
+            p.Stun = Down(p.Stun); p.Protected = Down(p.Protected); p.DashCooldown = Down(p.DashCooldown);
+            p.Splat = Down(p.Splat); p.Stuck = Down(p.Stuck);
+            if (p.Knock.Length > 0.3f) { p.Pos = House.Move(p.Pos, p.Knock * Dt, Rules.Radius); p.Knock *= 0.85f; }
+            from = p.Pos;
+            if (!p.CanAct) { p.DashLeft = 0; p.Vel = Vec2.Zero; return false; }
+
+            Vec2 move = input.Move.Clamped;
+            if (float.IsNaN(move.X) || float.IsNaN(move.Y)) move = Vec2.Zero;   // never trust a client
+            if (move.Length > 0.1f && p.DashLeft <= 0) p.Facing = move.Normalized;
+            if (p.Stuck > 0) { p.Vel = Vec2.Zero; return true; }
+            if (input.Dash && p.DashCooldown <= 0) { p.DashLeft = Rules.DashTime; p.DashCooldown = Rules.DashCooldown; dashed = true; }
+            bool ice = Twist == Twist.SlipperyFloors && !House.Garden(p.Pos);
+            if (p.DashLeft > 0) { p.Vel = p.Facing * SpeedOf(p); p.Pos = House.Move(p.Pos, p.Facing * (Rules.DashSpeed * Dt), Rules.Radius); p.DashLeft = Down(p.DashLeft); }
+            else
+            {
+                Vec2 want = move * (SpeedOf(p) * CloudFactor(p.Pos));
+                p.Vel = ice ? p.Vel + (want - p.Vel) * Rules.IceGrip : want;
+                p.Pos = House.Move(p.Pos, p.Vel * Dt, Rules.Radius);
+                if (ice) p.Vel = (p.Pos - from) * (1f / Dt);   // walls stop a slide
+            }
+            return true;
         }
 
         public float SpeedOf(Raccoon p) => Rules.Speed * Math.Max(Rules.MinSpeedFactor, 1f - p.Weight * Rules.SlowPerWeight);

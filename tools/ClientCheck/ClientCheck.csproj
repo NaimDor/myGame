@@ -3,6 +3,7 @@
   <PropertyGroup><TargetFramework>netstandard2.1</TargetFramework><LangVersion>9.0</LangVersion><TreatWarningsAsErrors>true</TreatWarningsAsErrors></PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Unity/Packages/com.raccoonrush.core/Runtime/**/*.cs;../../Unity/Assets/Game/*.cs" />
+    <Compile Remove="../../Unity/Assets/Game/RelayLink.cs" />
     <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" />
   </ItemGroup>
 </Project>

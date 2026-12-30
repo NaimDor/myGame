@@ -5,7 +5,7 @@ namespace RaccoonRush.Core
     /// <summary>One player's controls for one tick. This is all a client ever sends.</summary>
     public struct PlayerInput { public Vec2 Move; public bool Dash, UseGadget; }
 
-    public sealed class Raccoon
+    public sealed partial class Raccoon
     {
         public int Id;
         public Vec2 Pos, Facing = new Vec2(1, 0), Can;

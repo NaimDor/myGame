@@ -48,10 +48,24 @@ jobs:
           timeout 1200 xvfb-run -a -s "-screen 0 1334x750x24" "$game" -tour "$PWD/shots" -force-glcore -screen-width 1334 -screen-height 750 -screen-fullscreen 0 -logFile "$PWD/shots/player.log" || echo "player stopped with $?"
           grep -nE "Exception|Error|error|Shader|shader" shots/player.log | head -40 || true
           ls shots | wc -l; grep -a Filmed shots/player.log || true
+      - name: Two games play each other
+        run: |
+          game=$PWD/$(find build -maxdepth 3 -type f \( -name 'tour' -o -name 'tour.x86_64' \) | head -1); failed=0
+          play() {   # direct or relay
+            d="$PWD/online-$1"; mkdir -p "$d"
+            for who in host guest; do HOME="$d/$who" timeout 700 xvfb-run -a -s "-screen 0 854x480x24" "$game" -tour "$d" -online $who $1 -force-glcore -screen-width 854 -screen-height 480 -screen-fullscreen 0 -logFile "$d/$who.log" & done; wait
+            echo "== $1"; grep -ahE "^ONLINE|^Relay|^Online|Exception" "$d"/*.log | sort | uniq | head -40
+            a=$(grep -ah "ONLINE host RESULT" "$d/host.log" | cut -d' ' -f3-); b=$(grep -ah "ONLINE guest RESULT" "$d/guest.log" | cut -d' ' -f3-)
+            if [ -z "$a" ] || [ "$a" != "$b" ] || ! grep -aq "ONLINE guest DONE" "$d/guest.log"; then echo "::error::Online test ($1) failed: host '$a', guest '$b'"; failed=1; fi
+            for f in "$d"/*.png; do cp "$f" "shots/09-$1-$(basename "$f")"; done
+          }
+          mkdir -p online-direct/host online-direct/guest online-relay/host online-relay/guest; play direct
+          if grep -q "cloudProjectId: ." Unity/ProjectSettings/ProjectSettings.asset; then play relay; fi
+          echo "failed=$failed" >> "$GITHUB_ENV"
       - name: Contact sheets
         # Printed as text too, for tools that can read this log but not download the pictures
         run: |
-          mkdir -p sheets; for f in shots/01-*.png shots/02-outfits*.png shots/02-pip.png shots/03-wizard.png shots/03-cape.png shots/05-match-0[3579].png shots/05-match-1[02468].png shots/05-match-2*.png shots/06-*.png shots/08-*.png shots/07-house*-all.png; do convert "$f" -quality 84 "sheets/$(basename "$f" .png).jpg"; done
+          mkdir -p sheets; for f in shots/01-*.png shots/09-*.png shots/02-outfits*.png shots/02-pip.png shots/03-wizard.png shots/03-cape.png shots/05-match-0[3579].png shots/05-match-1[02468].png shots/05-match-2*.png shots/06-*.png shots/08-*.png shots/07-house*-all.png; do convert "$f" -quality 84 "sheets/$(basename "$f" .png).jpg"; done
           montage shots/*.png -tile 3x3 -geometry 667x375+3+3 -quality 82 sheets/sheet-%d.jpg
           for f in sheets/*.jpg; do echo "BEGIN-PICTURE $(basename $f)"; base64 -w 3000 "$f"; echo "END-PICTURE"; done
       - name: Video with sound
@@ -59,6 +73,8 @@ jobs:
           read rate channels < shots-film/sound.txt
           ffmpeg -v error -y -framerate 30 -i shots-film/%05d.jpg -f f32le -ar $rate -ac $channels -i shots-film/sound.raw -vf scale=854:480 -c:v libx264 -preset slow -crf 27 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart -shortest shots/film.mp4
           ls -la shots/film.mp4; echo "BEGIN-PICTURE film.mp4"; base64 -w 3000 shots/film.mp4; echo "END-PICTURE"
+      - name: Online result
+        run: test "$failed" = 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:
