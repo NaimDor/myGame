@@ -28,10 +28,13 @@ namespace RaccoonRush.Core
         protected override void Left(int peer) { if (Closed == null) Closed = Seat < 0 ? "Couldn't reach the room." : "The host left the room."; }
         public override void Change(Profile me) { _me = me; if (Seat < 0) return; Start(Note.Profile); me.Write(Out); Send(0, true); }
 
+        public override void Cheer(int emote) { if (Seat < 0) return; Cheered(Seat, emote); Start(Note.Cheer).U8(emote); Send(0, true); }
+
         protected override void Got(int peer, Note n, Wire r)
         {
             switch (n)
             {
+                case Note.Cheer: int who = r.Below(Seats); Cheered(who, r.Below(Emotes)); return;
                 case Note.Refuse: Closed = r.Text(); return;
                 case Note.Room:
                     int seat = r.Below(Seats); var phase = (Phase)r.Below(3); var taken = new Profile[Seats]; for (int i = 0; i < Seats; i++) if (r.U8() == 1) taken[i] = Profile.Read(r);

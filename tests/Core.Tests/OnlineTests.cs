@@ -86,6 +86,7 @@ public class OnlineTests
             // Everything that happened is told once and in order. Own dashes are shown early instead, so they are counted apart.
             var want = real.Where(e => !(e.Kind == EventKind.Dashed && e.Player == g.Seat)).Select(e => (e.Kind, e.Player, e.Other)).ToList(); var got = told[i].Where(e => !(e.Kind == EventKind.Dashed && e.Player == g.Seat)).Select(e => (e.Kind, e.Player, e.Other)).ToList(); Assert.Equal(want, got);
             Assert.True(host.Match.Players[g.Seat].Banked > 0, "the guest played");
+            Tally ours = new Tally(), theirs = new Tally(); real.ForEach(ours.Hear); told[i].ForEach(theirs.Hear); Assert.Equal(ours.Got, theirs.Got); Assert.Equal(ours.Awards(new[] { "a", "b", "c", "d" }, -1).Select(x => x.Text), theirs.Awards(new[] { "a", "b", "c", "d" }, -1).Select(x => x.Text));
         }
         Assert.True(jumps.Sum() <= (loss > 0.05f ? 40 : 12), jumps.Sum() + " jumps");
     }
@@ -110,12 +111,18 @@ public class OnlineTests
         Assert.Equal(Phase.Playing, late.Phase); Assert.Null(late.Begin); Assert.Equal(3, late.People); host.StartMatch(6); Wait(net, 0.3, host, g[0], late); Assert.NotNull(late.Begin); Assert.True(late.Begin.Person[late.Seat]);
     }
 
+    [Fact] public void Everyone_sees_an_emote_once()
+    {
+        var (net, host, g) = Party(2, 0.03f, 0.01f, 0); var all = new Party[] { host, g[0], g[1] }; g[0].Cheer(3); host.Cheer(1); host.Cheer(3, 5); Wait(net, 0.5, all);
+        foreach (var p in all) Assert.Equal(new[] { (0, 1), (g[0].Seat, 3), (3, 5) }.OrderBy(x => x), p.Cheers.OrderBy(x => x));
+    }
+
     [Fact] public void Rubbish_messages_do_no_harm()
     {
         var (net, host, g) = Party(1, 0.01f, 0, 0); host.StartMatch(5); Wait(net, 0.3, host, g[0]); host.Play(Build(host.Begin)); g[0].Play(Build(g[0].Begin)); var r = new Random(1); var end = net.Ends[0];
         for (int t = 0; t < 1500; t++)
         {
-            byte[] b = new byte[r.Next(0, 60)]; r.NextBytes(b); if (b.Length > 1) { b[0] = (byte)r.Next(0, 9); if (r.Next(2) == 0) b[1] = 1; } end.Put(1, LinkEvent.Message, b, true); if (b.Length > 0 && b[0] != 5 && b[0] != 4 && b[0] != 3) end.Guests[0].Put(0, LinkEvent.Message, b, true);
+            byte[] b = new byte[r.Next(0, 60)]; r.NextBytes(b); if (b.Length > 1) { b[0] = (byte)r.Next(0, 10); if (r.Next(2) == 0) b[1] = 1; } end.Put(1, LinkEvent.Message, b, true); if (b.Length > 0 && b[0] != 5 && b[0] != 4 && b[0] != 3) end.Guests[0].Put(0, LinkEvent.Message, b, true);
             net.Now += Rules.Dt; host.Poll(); g[0].Poll(); host.Tick(default); if (g[0].Begin != null) g[0].Tick(default);
         }
         Assert.Null(g[0].Closed); Assert.True(host.Match.Ticks > 1000);

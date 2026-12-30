@@ -27,6 +27,10 @@ namespace RaccoonRush.Core
         public IEnumerable<Item> Outfit => Catalog.All.Where(i => _worn.TryGetValue(i.Slot, out var id) && id == i.Id);
         public int Progress(Goal g) => _progress.TryGetValue(g, out int n) ? n : 0;
 
+        /// <summary>Enough for a first outfit, so that nobody meets their friends undressed.</summary>
+        public const int WelcomeGift = 400;
+        public void Gift(int shinies) => Shinies += Math.Max(0, shinies);
+
         public bool Buy(Item i)
         {
             if (Owns(i) || i.Goal != Goal.None || Shinies < i.Price) return false;

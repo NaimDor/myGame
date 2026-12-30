@@ -24,14 +24,14 @@ namespace RaccoonRush.Core
         public bool Over { get; private set; }
 
         readonly Vec2 _pillowSide; readonly Rng _rng; readonly List<float> _lootTimers = new List<float>();
-        int _nextId; int _ticks; bool _goldenOut;
+        int _nextId; int _ticks; bool _goldenOut; readonly float[] _loud;
         const float Dt = Rules.Dt;
 
         public Match(ulong seed, int players = 4, Rules rules = null, House house = null, Twist? twist = null)
         {
             Rules = rules ?? new Rules(); House = house ?? HouseGenerator.Generate(seed); _rng = new Rng(seed);
             if (players < 1 || players > House.Cans.Count) throw new ArgumentOutOfRangeException(nameof(players));
-            Players = new Raccoon[players];
+            Players = new Raccoon[players]; _loud = new float[players];
             // Corners are very close to equal but not perfectly, so deal them out. A hand-picked house keeps its order.
             int first = house == null ? _rng.Range(House.Cans.Count) : 0;
             for (int i = 0; i < players; i++)
@@ -82,8 +82,8 @@ namespace RaccoonRush.Core
         {
             if (!Walk(p, input, out Vec2 from, out bool dashed)) return;
             if (p.Stuck > 0) { if (input.UseGadget) UseGadget(p); return; }
-            if (dashed) { AddNoise(Rules.DashNoise); Emit(EventKind.Dashed, from, p.Id); }
-            AddNoise(Vec2.Distance(from, p.Pos) * p.Weight * Rules.NoisePerWeightMetre);
+            if (dashed) { AddNoise(Rules.DashNoise, p.Id); Emit(EventKind.Dashed, from, p.Id); }
+            AddNoise(Vec2.Distance(from, p.Pos) * p.Weight * Rules.NoisePerWeightMetre, p.Id);
 
             if (input.UseGadget) UseGadget(p);
             if (p.Carried.Count > 0 && Vec2.Distance(p.Pos, p.Can) < Rules.BankRange)
@@ -173,7 +173,7 @@ namespace RaccoonRush.Core
                 foreach (var b in Players)
                 {
                     if (a == b || b.Protected > 0 || b.Stun > 0 || Vec2.Distance(a.Pos, b.Pos) > Rules.Radius * 2.2f) continue;
-                    a.Tackles++; AddNoise(Rules.TackleNoise); Emit(EventKind.Tackled, b.Pos, a.Id, b.Id);
+                    a.Tackles++; AddNoise(Rules.TackleNoise, a.Id); Emit(EventKind.Tackled, b.Pos, a.Id, b.Id);
                     Hurt(b, a.Facing * 7f, Math.Max(1, b.Carried.Count / 2)); a.DashLeft = 0; break;
                 }
             }
@@ -207,7 +207,7 @@ namespace RaccoonRush.Core
                 }
                 if (s.Kind == Gadget.SqueakyToy)
                 {
-                    AddNoise(Rules.SqueakNoise); Lure(s.Pos); Emit(EventKind.Squeaked, s.Pos, s.Owner);
+                    AddNoise(Rules.SqueakNoise, s.Owner); Lure(s.Pos); Emit(EventKind.Squeaked, s.Pos, s.Owner);
                 }
             }
         }
@@ -218,19 +218,19 @@ namespace RaccoonRush.Core
             {
                 var t = Traps[i];
                 if ((t.Arm = Down(t.Arm)) > 0) continue;
-                bool sprung = false;
+                bool sprung = false; int by = t.Owner;
                 foreach (var p in Players)
                 {
                     if (p.Protected > 0 || p.Stun > 0 || p.Stuck > 0) continue;
                     if (Vec2.Distance(p.Pos, t.Pos) > (t.Kind == Gadget.FakeLoot ? Rules.GrabRange : Rules.TrapRange)) continue;
-                    sprung = true;
+                    sprung = true; by = p.Id;
                     if (p.Id == t.Owner) p.OwnTrapHits++; else Players[t.Owner].TrapHits++;
                     Emit(EventKind.TrapSprung, t.Pos, p.Id, t.Owner, (int)t.Kind);
                     switch (t.Kind)
                     {
                         case Gadget.BananaPeel: Hurt(p, p.Facing * 11f, 2); break;
                         case Gadget.GluePuddle: p.Stuck = Math.Min(Rules.GlueMax, Rules.GlueTime + p.Weight * Rules.GluePerWeight); p.DashLeft = 0; break;
-                        case Gadget.FakeLoot: AddNoise(Rules.FakeNoise); Hurt(p, p.Facing * -6f, 1); break;
+                        case Gadget.FakeLoot: AddNoise(Rules.FakeNoise, p.Id); Hurt(p, p.Facing * -6f, 1); break;
                         default: Hurt(p, Vec2.Zero, 0); break;
                     }
                     break;
@@ -242,7 +242,7 @@ namespace RaccoonRush.Core
                 { sprung = true; TripHuman(t.Owner); }
                 if (!sprung) continue;
                 Traps.RemoveAt(i);
-                if (t.Kind == Gadget.PotsOnString) { AddNoise(Rules.PotsNoise); Lure(t.Pos); }
+                if (t.Kind == Gadget.PotsOnString) { AddNoise(Rules.PotsNoise, by); Lure(t.Pos); }
             }
         }
 
@@ -285,8 +285,8 @@ namespace RaccoonRush.Core
             var h = Human;
             if (!h.Awake)
             {
-                if (Noise >= Rules.WakeAt) { h.Awake = true; h.HuntLeft = Rules.HuntTime; h.Pos = _pillowSide; Emit(EventKind.HumanWoke, h.Pos); }
-                else Noise = Math.Max(0, Noise - Rules.QuietPerSecond * Dt);
+                if (Noise >= Rules.WakeAt) { h.Awake = true; h.HuntLeft = Rules.HuntTime; h.Pos = _pillowSide; Emit(EventKind.HumanWoke, h.Pos, Loudest()); }
+                else { Noise = Math.Max(0, Noise - Rules.QuietPerSecond * Dt); for (int i = 0; i < _loud.Length; i++) _loud[i] *= 0.997f; }
                 return;
             }
             h.HuntLeft -= Dt; h.LureLeft = Down(h.LureLeft); h.Trip = Down(h.Trip);
@@ -314,7 +314,7 @@ namespace RaccoonRush.Core
                 if (p.Protected > 0 || Vec2.Distance(p.Pos, h.Pos) > Rules.CatchRange) continue;
                 p.TimesCaught++; Emit(EventKind.Caught, p.Pos, p.Id, value: p.CarriedValue);
                 foreach (int k in p.Carried)
-                    if (k == LootKind.Golden) Drop(k, h.Pos); else _lootTimers.Add(Rules.LootRespawn);
+                    if (k == LootKind.Golden) Drop(k, h.Pos, p.Id); else _lootTimers.Add(Rules.LootRespawn);
                 p.Carried.Clear(); p.Pos = p.Can; p.Knock = p.Vel = Vec2.Zero; p.Stuck = p.Splat = 0; p.DashLeft = 0;
                 p.Stun = Rules.CaughtStun; p.Protected = Rules.CaughtStun + Rules.ProtectTime;
             }
@@ -336,7 +336,7 @@ namespace RaccoonRush.Core
                     if (dist >= best || !Tempting(p) || !House.Sees(d.Pos, p.Pos)) continue;
                     best = dist; d.Target = p.Id;
                 }
-                if (d.Target >= 0) { d.ChaseLeft = Rules.DogChase; AddNoise(Rules.BarkNoise); Emit(EventKind.DogBarked, d.Pos, d.Target); }
+                if (d.Target >= 0) { d.ChaseLeft = Rules.DogChase; AddNoise(Rules.BarkNoise, d.Target); Emit(EventKind.DogBarked, d.Pos, d.Target); }
             }
             Vec2 goal = d.LureLeft > 0 ? d.LurePos : d.Target >= 0 ? Players[d.Target].Pos : Corner(d.Waypoint);
             float speed = Rules.DogSpeed * (d.Target >= 0 || d.LureLeft > 0 ? 1f : 0.55f) * CloudFactor(d.Pos);
@@ -364,15 +364,15 @@ namespace RaccoonRush.Core
             p.Stun = Rules.StunTime; p.Protected = Rules.StunTime + Rules.ProtectTime; p.Knock = knock; p.DashLeft = 0; p.Stuck = 0;
             for (int i = 0; i < drops && p.Carried.Count > 0; i++)
             {
-                int k = p.Carried[p.Carried.Count - 1]; p.Carried.RemoveAt(p.Carried.Count - 1); Drop(k, p.Pos);
+                int k = p.Carried[p.Carried.Count - 1]; p.Carried.RemoveAt(p.Carried.Count - 1); Drop(k, p.Pos, p.Id);
             }
         }
 
-        void Drop(int kind, Vec2 from)
+        void Drop(int kind, Vec2 from, int by = -1)
         {
             double a = _rng.Range(0f, 6.2831f);
             Vec2 at = House.Move(from, new Vec2((float)Math.Cos(a), (float)Math.Sin(a)) * _rng.Range(0.8f, 1.6f), 0.2f);
-            Loot.Add(new Loot { Id = _nextId++, Kind = kind, Pos = at, GrabDelay = 0.4f }); Emit(EventKind.Dropped, at, value: kind);
+            Loot.Add(new Loot { Id = _nextId++, Kind = kind, Pos = at, GrabDelay = 0.4f }); Emit(EventKind.Dropped, at, by, value: kind);
         }
 
         void TripHuman(int by) { Players[by].HumanTrips++; Human.Trip = Rules.HumanTripTime; Emit(EventKind.HumanTripped, Human.Pos, by); }
@@ -381,7 +381,10 @@ namespace RaccoonRush.Core
             if (Human.Awake) { Human.LurePos = at; Human.LureLeft = Rules.LureTime; }
             if (Dog != null && House.Garden(at)) { Dog.LurePos = at; Dog.LureLeft = Rules.LureTime; Dog.Target = -1; }
         }
-        void AddNoise(float n) { if (!Human.Awake) Noise = Math.Min(Rules.WakeAt, Noise + n); }
+        void AddNoise(float n, int by) { if (Human.Awake) return; Noise = Math.Min(Rules.WakeAt, Noise + n); _loud[by] += n; }
+
+        /// <summary>Who gets the blame for waking the human: whoever made the most noise lately.</summary>
+        int Loudest() { int worst = 0; for (int i = 1; i < _loud.Length; i++) if (_loud[i] > _loud[worst]) worst = i; Array.Clear(_loud, 0, _loud.Length); return worst; }
 
         void SpawnLoot()
         {

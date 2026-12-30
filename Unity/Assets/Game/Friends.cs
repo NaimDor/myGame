@@ -31,10 +31,13 @@ namespace RaccoonRush.Game
             if (_party == null) return;
             _party.Poll(); if (_party.Closed != null) { Thrown(_party.Closed); return; }
             if (_party.Begin != null) { var s = _party.Begin; _party.Begin = null; StartOnline(s); return; }
-            if (_party.Seat >= 0 && (_screen == Screens.Friends || _screen == Screens.Join || _screen == Screens.Results && Guest && _party.Phase == Phase.Lobby)) { _screen = Screens.Lobby; _dressed = -1; Sound.Play("ui_pick"); Haptics.Play(Buzz.Success); }
-            if (_screen == Screens.Lobby && _dressed != _party.Taken[_party.Seat].Raccoon) _stage.Dress(_dressed = _party.Taken[_party.Seat].Raccoon, _wardrobe.Outfit.ToArray());
+            if (_party.Seat >= 0 && (_screen == Screens.Friends || _screen == Screens.Join || _screen == Screens.Results && Guest && _party.Phase == Phase.Lobby)) { _screen = Screens.Lobby; _lined = 0; Sound.Play("ui_pick"); Haptics.Play(Buzz.Success); }
+            if (_screen != Screens.Lobby) return;
+            // Everyone in the room stands on the stage. Build them again when someone comes, goes or changes.
+            int looks = 17; for (int i = 0; i < Party.Seats; i++) { var p = _party.Taken[i]; looks = looks * 31 + (p == null ? 0 : p.Raccoon + 1); if (p != null) foreach (var x in p.Outfit) looks = looks * 31 + System.Array.IndexOf(Catalog.All, x) + 7; }
+            if (looks != _lined) { _lined = looks; _stage.Line(Enumerable.Range(0, Party.Seats).Where(i => _party.Taken[i] != null).Select(i => (i, _party.Taken[i].Raccoon, (System.Collections.Generic.IEnumerable<Item>)_party.Taken[i].Outfit)).ToList()); }
         }
-        int _dressed = -1;
+        int _lined;
         static Profile Named(Profile p) { if (p.Name == "") p.Name = RaccoonModel.Names[p.Raccoon]; return p; }
 
         void Thrown(string why) { LeaveRoom(); _notice = why; if (_screen != Screens.Join) _screen = Screens.Friends; Dress(); Sound.Play("ui_no"); Haptics.Play(Buzz.Medium); }
@@ -42,7 +45,7 @@ namespace RaccoonRush.Game
         void StartOnline(Setup s)
         {
             _view?.Dispose(); _me = _party.Seat; _match = new Match(s.Seed); _bots = new Bot[4]; _stand = new Bot(_me, s.Seed + 5, 0.55f);
-            for (int i = 0; i < 4; i++) { _cast[i] = s.Players[i].Raccoon; Names[i] = i == _me ? "You" : s.Players[i].Name; }
+            for (int i = 0; i < 4; i++) { _cast[i] = s.Players[i].Raccoon; Names[i] = i == _me ? "You" : s.Players[i].Name; _person[i] = s.Person[i]; }
             _party.Play(_match); Show(s.Players.Select(p => (System.Collections.Generic.IEnumerable<Item>)p.Outfit).ToArray()); _screen = Screens.Countdown; _count = 3; Count();
         }
 
@@ -98,7 +101,8 @@ namespace RaccoonRush.Game
             Label(cx, 65.5f, 3.4f, "Tap your card to change raccoon", Cream);
             if (host) { if (Press(cx, 76.5f, "START", 76, 14, Orange, null, 8)) ((HostParty)_party).StartMatch((ulong)System.DateTime.UtcNow.Ticks); }
             else Label(cx, 76.5f, 5, _party.Phase == Phase.Playing ? "A match is running. You're in the next one!" : $"Waiting for {_party.Taken[0]?.Name} to start" + new string('.', 1 + (int)(Time.time * 2.5f) % 3), Color.white);
-            if (Press(cx, 91, "LEAVE", 36, 10.5f, Slate, null, 4.8f)) { LeaveRoom(); _screen = Screens.Friends; Dress(); }
+            if (Press(cx + 20 * U, 91, "OUTFITS", 36, 10.5f, Purple, null, 4.8f)) { _screen = Screens.Wardrobe; _page = 0; Dress(); }
+            if (Press(cx - 20 * U, 91, "LEAVE", 36, 10.5f, Slate, null, 4.8f)) { LeaveRoom(); _screen = Screens.Friends; Dress(); }
         }
 
         void NextRaccoon()
@@ -113,7 +117,7 @@ namespace RaccoonRush.Game
             if (_party.Hosting)
             {
                 if (Press(cx + 20 * U, 90, "ONE MORE", 48, 14, Orange, null, 6.5f)) ((HostParty)_party).StartMatch((ulong)System.DateTime.UtcNow.Ticks);
-                if (Press(cx - 26 * U, 90, "LOBBY", 36, 14, Blue, null, 5.5f)) { ((HostParty)_party).BackToLobby(); _screen = Screens.Lobby; _dressed = -1; }
+                if (Press(cx - 26 * U, 90, "LOBBY", 36, 14, Blue, null, 5.5f)) { ((HostParty)_party).BackToLobby(); _screen = Screens.Lobby; _lined = 0; }
                 return;
             }
             Label(cx + 20 * U, 90, 4.2f, $"Waiting for {_party.Taken[0]?.Name}" + new string('.', 1 + (int)(Time.time * 2.5f) % 3), Color.white); if (Press(cx - 26 * U, 90, "LEAVE", 36, 14, Slate, null, 5.5f)) { LeaveRoom(); _screen = Screens.Menu; Dress(); }

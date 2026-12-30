@@ -7,7 +7,7 @@ namespace RaccoonRush.Game
     /// <summary>Draws a Match. It only reads the state, so the same view works for bots, replays and online play.</summary>
     public sealed class MatchView
     {
-        sealed class Actor { public GameObject Go; public Vector3 From, To; public RaccoonView Raccoon; public Transform Ring; public GameObject Stack; public int StackCount = -1; }
+        sealed class Actor { public GameObject Go; public Vector3 From, To; public RaccoonView Raccoon; public Transform Ring; public GameObject Stack; public int StackCount = -1; public float Tower, Height = 1.6f, Mood; public Move Move; }
 
         readonly Match _m; readonly Transform _root; readonly Camera _cam; readonly int _me;
         readonly List<Actor> _players = new List<Actor>(); readonly Actor _human, _dog;
@@ -45,6 +45,17 @@ namespace RaccoonRush.Game
             }
             _sound = new MatchSound(m, Plan, me, cast); _camPos = CameraGoal();
         }
+
+        /// <summary>Above a raccoon and what it carries, for its name and bubble.</summary>
+        public Vector3 Head(int i) => _players[i].Raccoon.Root.position + Vector3.up * _players[i].Height;
+
+        /// <summary>The body goes along with an emote as far as the match allows.</summary>
+        public void Emote(int i, int what)
+        {
+            var e = Game.Emote.All[what]; var a = _players[i]; a.Move = e.Move; a.Mood = e.Move == Move.Hop ? 0 : 1.7f; if (e.Move == Move.Hop) a.Raccoon.Rig.Hop(); Vector3 at = Head(i);
+            if (e.Move == Move.Sulk) _fx.Burst("drop", Tear, at, 9, 0.17f, 1.8f); else _fx.Burst(e.Move == Move.Dance ? "star" : "note", null, at, 5, 0.22f, 1.8f);
+        }
+        static readonly Color32 Tear = new Color32(96, 176, 255, 255);
 
         /// <summary>Call after each rules tick.</summary>
         public void OnTick()
@@ -160,7 +171,9 @@ namespace RaccoonRush.Game
                 Speed = Vector3.Distance(a.From, a.To) * Rules.TickRate, Load = p.Carried.Count, StunLeft = p.Stun, Dashing = p.DashLeft > 0, Stuck = p.Stuck > 0, Splatted = p.Splat > 0,
                 Scared = h.Awake && h.Trip <= 0 && (h.Target == p.Id || Vec2.Distance(h.Pos, p.Pos) < 4)
             };
-            a.Raccoon.Pose(s, at, World(p.Facing), dt); a.Ring.localPosition = at + Vector3.up * 0.035f;
+            // Dance or sulk only while standing with empty paws, and give up as soon as something happens.
+            if ((a.Mood -= dt) > 0) { if (s.Speed > 0.6f || s.Load > 0 || p.Stun > 0 || p.Stuck > 0) a.Mood = 0; else if (a.Move == Move.Dance) s.Winner = true; else s.Loser = true; }
+            a.Raccoon.Pose(s, at, World(p.Facing), dt); a.Height = Mathf.Lerp(a.Height, Mathf.Max(a.Raccoon.Top.y - at.y, a.Tower), 1 - Mathf.Exp(-9 * dt)); a.Ring.localPosition = at + Vector3.up * 0.035f;
             a.Raccoon.Show(!(p.Protected > 0 && p.Stun <= 0 && Mathf.Repeat(Time.time, 0.2f) < 0.08f));
             if (a.StackCount == p.Carried.Count) return;
             // The loot tower shows everyone who is worth robbing.
@@ -171,6 +184,7 @@ namespace RaccoonRush.Game
                 var g = Art.Loot(a.Stack.transform, p.Carried[i]); g.transform.localScale = Vector3.one * 0.75f;
                 g.transform.localPosition = new Vector3(0.03f * (i % 2 * 2 - 1), top, 0); top += Art.LootHeight[p.Carried[i]] * 0.66f; g.transform.localRotation = Quaternion.Euler(0, i * 37, 0);
             }
+            a.Tower = p.Carried.Count == 0 ? 0 : 0.95f + top * RaccoonView.Size;
         }
 
         /// <summary>Where the human is on the screen, 0 to 1 each way from the bottom left. Below or behind the camera counts as off screen.</summary>

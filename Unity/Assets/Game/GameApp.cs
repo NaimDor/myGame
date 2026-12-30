@@ -32,12 +32,12 @@ namespace RaccoonRush.Game
             _light.shadows = LightShadows.Soft; _light.transform.rotation = Quaternion.Euler(52, -35, 0); _light.color = Color.white;
             RenderSettings.ambientLight = new Color(0.42f, 0.44f, 0.58f);
             Sound.Start(gameObject); Sound.Music(Tune.Menu); Icons.Sun = _light; _wardrobe = Wardrobe.Load(PlayerPrefs.GetString("wardrobe", ""));
-            _who = Mathf.Clamp(PlayerPrefs.GetInt("raccoon", 0), 0, RaccoonModel.All.Length - 1); _stage = new Showcase(); _stage.Dress(_who, _wardrobe.Outfit.ToArray());
+            Welcome(); _who = Mathf.Clamp(PlayerPrefs.GetInt("raccoon", 0), 0, RaccoonModel.All.Length - 1); _stage = new Showcase(); _stage.Dress(_who, _wardrobe.Outfit.ToArray());
         }
 
         void NewMatch()
         {
-            _view?.Dispose(); _me = 0; Names[0] = "You"; ulong seed = _daily != NoDaily ? DailyHouse.Seed(_daily) : (ulong)System.DateTime.UtcNow.Ticks;
+            _view?.Dispose(); _me = 0; Names[0] = "You"; for (int i = 0; i < 4; i++) _person[i] = i == 0; ulong seed = _daily != NoDaily ? DailyHouse.Seed(_daily) : (ulong)System.DateTime.UtcNow.Ticks;
             _match = new Match(seed); _bots = Enumerable.Range(0, 4).Select(i => new Bot(i, seed, 0.55f)).ToArray();
             // Four different raccoons in every match: yours and three others.
             var pick = new Rng(seed + 7); var rest = Enumerable.Range(0, RaccoonModel.All.Length).Where(i => i != _who).ToList(); _cast[Me] = _who;
@@ -50,6 +50,7 @@ namespace RaccoonRush.Game
         {
             for (int i = 0; i < 4; i++) Art.PlayerColors[i] = Art.Hex(RaccoonModel.Colors[_cast[i]]);
             _outfits = outfits; _view = new MatchView(_match, _cam, _light, Me, _outfits, _cast); _clock = 0; _bannerLeft = 0; _controls.Reset();
+            _tally = new Tally(); _news.Clear(); _soon.Clear(); System.Array.Clear(_saying, 0, 4); System.Array.Clear(_botSaid, 0, 4);
         }
 
         /// <summary>Yours, and a random one for each bot so the shop advertises itself.</summary>
@@ -65,34 +66,38 @@ namespace RaccoonRush.Game
 
         void Update()
         {
-            float dt = Mathf.Min(Time.deltaTime, 0.1f); TourStep(); StepParty(); Sound.Step(dt); Music(); Icons.Step(); _bannerLeft -= dt; _bannerAge += dt; _fps.Count();
+            float dt = Mathf.Min(Time.deltaTime, 0.1f); TourStep(); StepParty(); StepCrowd(); Sound.Step(dt); Music(); Icons.Step(); _bannerLeft -= dt; _bannerAge += dt; _fps.Count();
             if (_screen == Screens.Countdown) { int was = Mathf.CeilToInt(_count); _count -= dt; int now = Mathf.CeilToInt(_count); if (now > 0 && now < was) Count(); }
             if (_screen == Screens.Countdown && _count <= 0) { _screen = Screens.Playing; _controls.Reset(); Sound.Play("go", 1, 1, 0, -1, 0, false); Haptics.Play(Buzz.Heavy); Say("GRAB THE LOOT!", 1.5f); }
             if (_screen == Screens.Playing)
             {
-                _controls.Poll(); _clock += dt;
+                _controls.Poll(); int say = _controls.TakeEmote(); if (say >= 0) Say(say); _clock += dt;
                 while (_clock >= Rules.Dt && !_match.Over)
                 {
                     _clock -= Rules.Dt;
                     if (_party != null)
                     {
                         var mine = _controls.Take(); if (_autoplay) mine = _stand.Decide(_match);
-                        if (_party.Tick(mine) > 0) { _view.OnTick(); foreach (var e in _match.Events) Announce(e); }
+                        if (_party.Tick(mine) > 0) Ticked();
                         continue;
                     }
                     _inputs[Me] = _controls.Take();
                     for (int i = _autoplay ? 0 : 1; i < 4; i++) _inputs[i] = _bots[i].Decide(_match);
-                    _match.Tick(_inputs); _view.OnTick(); foreach (var e in _match.Events) Announce(e);
+                    _match.Tick(_inputs); Ticked();
                 }
                 if (_match.Over) Finish();
             }
-            _stage.Show(!InMatch); if (InMatch) _view.Draw(_screen == Screens.Playing ? Mathf.Clamp01(_clock / Rules.Dt) : 1, dt, _screen == Screens.Playing); else _stage.Draw(_cam, _light, dt, _screen == Screens.Results);
+            _stage.Show(!InMatch); if (InMatch) _view.Draw(_screen == Screens.Playing ? Mathf.Clamp01(_clock / Rules.Dt) : 1, dt, _screen == Screens.Playing); else _stage.Draw(_cam, _light, dt);
             _link?.Flush();
         }
 
+        /// <summary>The match has moved on: show and tell what happened.</summary>
+        void Ticked() { _view.OnTick(); foreach (var e in _match.Events) { Announce(e); Gossip(e); } }
+
         void Finish()
         {
-            int won = _match.Ranking()[0]; _stage.Dress(_cast[won], _outfits[won]);   // the winner gets the stage
+            int[] rank = _match.Ranking(); _stage.Podium(rank.Select(i => (i, _cast[i], _outfits[i])).ToList()); _awards = _tally.Awards(Names, Me); _stats = false; _news.Clear(); _soon.Clear(); System.Array.Clear(_saying, 0, 4); System.Array.Clear(_botSaid, 0, 4);
+            BotSays(rank[0], 5, 0.8f, 2.2f); BotSays(rank[3], 1, 0.7f, 3.4f);
             _screen = Screens.Results; _resultsAt = Time.time; int mine = _match.Players[Me].Banked;
             string key = _daily != NoDaily ? DailyKey(_daily) : "best"; int before = PlayerPrefs.GetInt(key, 0);
             _newBest = mine > before; if (_newBest) { PlayerPrefs.SetInt(key, mine); PlayerPrefs.Save(); }
@@ -120,7 +125,7 @@ namespace RaccoonRush.Game
         {
             switch (e.Kind)
             {
-                case EventKind.HumanWoke: Say("THE HUMAN IS AWAKE!", 2); break;
+                case EventKind.HumanWoke: Say(Names[e.Player].ToUpperInvariant() + " WOKE THE HUMAN!", 2); break;
                 case EventKind.HumanSlept: Say("Back to sleep... shhh", 1.5f); break;
                 case EventKind.GoldenAppeared: Say("GOLDEN TRASH CAN BY THE BED!", 2.5f); break;
                 case EventKind.Banked when e.Player == Me: Say("+" + e.Value, 1); break;

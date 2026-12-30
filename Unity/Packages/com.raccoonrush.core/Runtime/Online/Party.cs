@@ -45,9 +45,9 @@ namespace RaccoonRush.Core
     public abstract class Party
     {
         /// <summary>Raise this whenever messages, rules or house building change, so that different versions don't meet.</summary>
-        public const int Version = 1;
+        public const int Version = 2;
         public const int Seats = 4;
-        protected enum Note { Hello = 1, Profile, Room, Start, Refuse, Input, Frame }
+        protected enum Note { Hello = 1, Profile, Room, Start, Refuse, Input, Frame, Cheer }
 
         protected readonly ILink Link; protected readonly Wire Out = new Wire();
         public readonly Profile[] Taken = new Profile[Seats];   // null: free
@@ -58,6 +58,13 @@ namespace RaccoonRush.Core
         /// <summary>Set when a match should begin. The game takes it and clears it.</summary>
         public Setup Begin;
         public Match Match { get; protected set; }
+        /// <summary>How many emotes there are. The game decides what they look like.</summary>
+        public const int Emotes = 6;
+        /// <summary>Emotes to show, one's own included. They work on every screen and have nothing to do with the match, so they can't change it.</summary>
+        public readonly Queue<(int Seat, int Emote)> Cheers = new Queue<(int, int)>();
+        /// <summary>Shows an emote to everyone in the room.</summary>
+        public abstract void Cheer(int emote);
+        protected void Cheered(int seat, int emote) { if (Cheers.Count < 20) Cheers.Enqueue((seat, emote)); }
         public int People => Taken.Count(p => p != null);
         protected Setup Now;
 

@@ -47,6 +47,10 @@ namespace RaccoonRush.Core
         public int Target = -1;
     }
 
+    /// <summary>
+    /// Player is who did it or whom it happened to, Other the second one. For TrapSprung Player is the victim and Other the trap's owner,
+    /// for HumanWoke Player is the loudest, for Dropped whoever lost it, or -1.
+    /// </summary>
     public enum EventKind
     {
         Grabbed, Dropped, Banked, GadgetTaken, Dashed, Tackled, Thrown, Hit, Squeaked, TrapPlaced,

@@ -34,6 +34,7 @@ namespace RaccoonRush.Core
                     int seat = Array.IndexOf(Taken, null); if (seat < 0) { Refuse(g, "That room is full."); return; }
                     var p = Profile.Read(r); g.Seat = seat; Seated(seat, p); Tell(); return;
                 case Note.Profile: if (g.Seat >= 0) { Seated(g.Seat, Profile.Read(r)); Tell(); } return;
+                case Note.Cheer: if (g.Seat >= 0) Spread(g.Seat, r.Below(Emotes), g); return;
                 case Note.Input:
                     if (!g.Playing || r.U8() != (_number & 255)) return;
                     int seen = r.I32(); if (seen > g.EventsSeen && seen <= _eventNo) g.EventsSeen = seen;
@@ -46,6 +47,11 @@ namespace RaccoonRush.Core
                     return;
             }
         }
+
+        public override void Cheer(int emote) => Cheer(Seat, emote);
+        /// <summary>Also for the bots, which only the host runs.</summary>
+        public void Cheer(int seat, int emote) => Spread(seat, emote, null);
+        void Spread(int seat, int emote, Guest from) { Cheered(seat, emote); foreach (var g in _guests) if (g.Seat >= 0 && g != from) { Start(Note.Cheer).U8(seat).U8(emote); Send(g.Peer, true); } }
 
         void Refuse(Guest g, string why) { Start(Note.Refuse).Text(why, 120); Send(g.Peer, true); }
 

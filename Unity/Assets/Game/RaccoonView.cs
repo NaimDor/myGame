@@ -66,6 +66,9 @@ namespace RaccoonRush.Game
             _outfit.Draw(dt);
         }
 
+        /// <summary>Just above the ears, in the world.</summary>
+        public Vector3 Top => Root.position + Vector3.up * (Rig.HeadTop.Y * _size + 0.28f);
+
         public void Show(bool on) { if (Body.gameObject.activeSelf != on) Body.gameObject.SetActive(on); }
         public void Kick(Vector3 velocity) { _outfit.Kick(velocity); Rig.Kick(To(velocity)); }
         public void Dispose() { _outfit.Dispose(); Object.Destroy(Root.gameObject); }
