@@ -40,14 +40,14 @@ namespace RaccoonRush.Game
         void MenuScreen(float bx)
         {
             Title(bx - 21 * U, 12, 13, "RACCOON", Gold); Title(bx + 27 * U, 13.5f, 13, "RUSH", Orange); Label(bx, 24.5f, 3.6f, "Grab loot, bank it, don't wake the human.", Cream);
-            if (Press(bx, 38, "PLAY", 76, 18, Orange, Icons.Loot(LootKind.Golden), 9)) { _daily = NoDaily; Begin(); }
+            if (Press(bx, 37.5f, "PLAY", 76, 18, Orange, Icons.Loot(LootKind.Golden), 9)) { _daily = NoDaily; Begin(); }
             int todays = PlayerPrefs.GetInt(DailyKey(Today), 0); var wait = DailyHouse.UntilNext(System.DateTime.UtcNow);
-            if (Press(bx, 57, "DAILY HOUSE", 76, 13.5f, Blue, Icons.Human(false), 6)) { _daily = Today; Begin(); }
-            Label(bx, 66.5f, 3.2f, (todays > 0 ? $"Today's best: {todays}.  " : "Same house for everyone today.  ") + $"New one in {(int)wait.TotalHours}h {wait.Minutes}m", Cream);
-            if (Press(bx - 26.5f * U, 77, "RACCOON", 25, 14, Purple, Icons.Face(_who), 3.4f, true)) _screen = Screens.Raccoons;
-            if (Press(bx, 77, "OUTFITS", 25, 14, Purple, Icons.Outfit(_who, Catalog.Find("crown")), 3.4f, true)) { _screen = Screens.Wardrobe; _page = 0; }
-            if (Press(bx + 26.5f * U, 77, "SETTINGS", 25, 14, Slate, null, 4)) _screen = Screens.Settings;
-            Chip(_best > 0 ? bx - 19 * U : bx, 92, $"{_wardrobe.Shinies}", Icons.Model("air_coin", 20, 5)); if (_best > 0) Chip(bx + 19 * U, 92, $"Best {_best}", Icons.Loot(LootKind.Golden));
+            if (Press(bx, 55.5f, "DAILY HOUSE", 76, 13.5f, Blue, Icons.Human(false), 6)) { _daily = Today; Begin(); }
+            Label(bx, 66.3f, 3.1f, (todays > 0 ? $"Today's best: {todays}.  " : "Same house for everyone today.  ") + $"New one in {(int)wait.TotalHours}h {wait.Minutes}m", Cream);
+            if (Press(bx - 26.5f * U, 77.8f, "RACCOON", 25, 14, Purple, Icons.Face(_who), 3.4f, true)) _screen = Screens.Raccoons;
+            if (Press(bx, 77.8f, "OUTFITS", 25, 14, Purple, Icons.Outfit(_who, Catalog.Find("crown")), 3.4f, true)) { _screen = Screens.Wardrobe; _page = 0; }
+            if (Press(bx + 26.5f * U, 77.8f, "SETTINGS", 25, 14, Slate, null, 4)) _screen = Screens.Settings;
+            Chip(_best > 0 ? bx - 19 * U : bx, 93, $"{_wardrobe.Shinies}", Icons.Model("air_coin", 20, 5)); if (_best > 0) Chip(bx + 19 * U, 93, $"Best {_best}", Icons.Loot(LootKind.Golden));
         }
 
         void SettingsScreen(float cx)

@@ -51,7 +51,7 @@ namespace RaccoonRush.Game
             // Everything close up: loot, gadgets, then the human and the dog in all they do.
             for (int day = 1; ; day++) { _daily = day; Begin(); if (_match.Twist == Twist.GuardDog) break; }
             _count = 99; var root = new GameObject("Close").transform; Vector3 mid = MatchView.World(_match.House.Bed); _view.Away = 0.42f; _view.Watch = mid + new Vector3(-0.2f, 0.4f, 0); yield return new WaitForSeconds(1.5f); yield return Shot("08-asleep");
-            var spot = new Vector3(-13, 0, -10);   // out on the empty lawn root.position = spot; _view.Watch = spot; _view.Away = 0.62f;
+            var spot = new Vector3(-13, 0, -10); root.position = spot; _view.Watch = spot; _view.Away = 0.62f;
             for (int k = 0; k < 7; k++) { var g = Art.Loot(root, k).transform; g.localPosition = new Vector3(k * 1.05f - 3.2f, 0, 0.9f); g.localScale = Vector3.one * 1.3f; }
             for (int k = 1; k < 9; k++) { var g = Art.Gadget(root, (Gadget)k).transform; g.localPosition = new Vector3(k * 0.92f - 4.1f, 0.3f, -0.9f); g.localScale = Vector3.one * 1.3f; }
             yield return new WaitForSeconds(0.1f); yield return Shot("08-things"); foreach (Transform c in root) Destroy(c.gameObject);
