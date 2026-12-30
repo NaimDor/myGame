@@ -7,3 +7,6 @@ PlayerSettings:
   defaultScreenOrientation: 3
   activeInputHandler: 0
   appleEnableProMotion: 1
+  cloudProjectId: 0708df35-179b-47db-b706-d5c56fc01120
+  projectName: Raccoon Rush
+  cloudEnabled: 1

@@ -20,7 +20,7 @@ public static class BuildScript
         PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { AssetDatabase.LoadAssetAtPath<Texture2D>(Icon) }, IconKind.Any);
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
         PlayerSettings.colorSpace = ColorSpace.Linear;   // light adds up as in real life, so colours stay rich instead of washing out
-        PlayerSettings.bundleVersion = "0.4.0";
+        PlayerSettings.bundleVersion = "0.5.0";
         AssetDatabase.SaveAssets();
     }
 
