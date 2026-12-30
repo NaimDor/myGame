@@ -15,7 +15,7 @@ namespace RaccoonRush.Game
         readonly Dictionary<Pickup, Gadget> _pickupKind = new Dictionary<Pickup, Gadget>();
         readonly HashSet<object> _seen = new HashSet<object>(); readonly List<object> _gone = new List<object>();
         readonly Effects _fx; readonly HumanView _man; readonly DogView _hound; readonly float[] _dust = new float[4];
-        readonly Light _light, _torch; readonly bool _dark; readonly HouseView _house; float _shake; Vector3 _camPos, _lead;
+        readonly Light _light, _torch; readonly bool _dark; readonly HouseView _house; readonly MatchSound _sound; float _shake; Vector3 _camPos, _lead;
 
         public const float Pitch = 54;   // how far the camera looks down
         /// <summary>For test pictures: look here instead of at the player, this many times further away.</summary>
@@ -43,7 +43,7 @@ namespace RaccoonRush.Game
                 _torch = new GameObject("Torch").AddComponent<Light>(); _torch.transform.SetParent(_root, false);
                 _torch.type = LightType.Point; _torch.range = m.Rules.DarkSight; _torch.intensity = 2.6f; _torch.color = new Color(1f, 0.86f, 0.62f);
             }
-            _camPos = CameraGoal();
+            _sound = new MatchSound(m, Plan, me, cast); _camPos = CameraGoal();
         }
 
         /// <summary>Call after each rules tick.</summary>
@@ -54,6 +54,7 @@ namespace RaccoonRush.Game
             if (_dog != null) Advance(_dog, World(_m.Dog.Pos));
             foreach (var e in _m.Events)
             {
+                _sound.Hear(e);
                 // A knock sends hats and capes flying for a moment.
                 int hurt = e.Kind == EventKind.Tackled || e.Kind == EventKind.Hit ? e.Other : e.Kind == EventKind.TrapSprung || e.Kind == EventKind.DogBit ? e.Player : -1;
                 if (hurt >= 0) _players[hurt].Raccoon.Kick(new Vector3(Random.Range(-2f, 2f), 4, Random.Range(-2f, 2f)));
@@ -85,16 +86,10 @@ namespace RaccoonRush.Game
         // Being carried home by the human is a jump, not a slide.
         static void Advance(Actor a, Vector3 to) { a.From = Vector3.Distance(a.To, to) > 2f ? to : a.To; a.To = to; }
 
-        void Bump(float s)
-        {
-            _shake = Mathf.Max(_shake, s);
-#if UNITY_IOS || UNITY_ANDROID
-            Handheld.Vibrate();
-#endif
-        }
+        void Bump(float s) => _shake = Mathf.Max(_shake, s);
 
         /// <summary>Call every frame; blend is how far we are between two ticks, 0 to 1.</summary>
-        public void Draw(float blend, float dt)
+        public void Draw(float blend, float dt, bool running = true)
         {
             foreach (var p in _m.Players) DrawRaccoon(p, _players[p.Id], blend, dt);
             Vector3 Move(Actor a) => (a.To - a.From) * Rules.TickRate; var h = _m.Human;
@@ -140,7 +135,8 @@ namespace RaccoonRush.Game
             foreach (var kv in _things) if (!_seen.Contains(kv.Key)) _gone.Add(kv.Key);
             foreach (var k in _gone) { Object.Destroy(_things[k]); _things.Remove(k); }
 
-            _fx.Step(dt);
+            _fx.Step(dt); (Vector3, float) Moving(Actor a) => (Vector3.Lerp(a.From, a.To, blend), Vector3.Distance(a.From, a.To) * Rules.TickRate);
+            _sound.Step(i => Moving(_players[i]), Moving(_human), _dog != null ? Moving(_dog) : (Vector3.zero, -1), running, dt);
 
             Vector3 step = _players[_me].To - _players[_me].From; _lead = Vector3.Lerp(_lead, step.magnitude > 0.05f ? step.normalized * 1.3f : Vector3.zero, 1 - Mathf.Exp(-2.5f * dt));
             _camPos = Watch != null ? Watch.Value + new Vector3(0, 7.7f, -5.5f) * Away : Vector3.Lerp(_camPos, CameraGoal(), 1 - Mathf.Exp(-7 * dt)); _shake = Mathf.Max(0, _shake - dt);

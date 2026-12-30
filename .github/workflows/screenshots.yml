@@ -43,17 +43,22 @@ jobs:
           allowDirtyBuild: true
       - name: Play and take pictures
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 imagemagick > /dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 imagemagick ffmpeg > /dev/null
           game=$(find build -maxdepth 3 -type f \( -name 'tour' -o -name 'tour.x86_64' \) | head -1); sudo chmod +x "$game"; mkdir -p shots
           timeout 1200 xvfb-run -a -s "-screen 0 1334x750x24" "$game" -tour "$PWD/shots" -force-glcore -screen-width 1334 -screen-height 750 -screen-fullscreen 0 -logFile "$PWD/shots/player.log" || echo "player stopped with $?"
           grep -nE "Exception|Error|error|Shader|shader" shots/player.log | head -40 || true
-          ls shots | wc -l
+          ls shots | wc -l; grep -a Filmed shots/player.log || true
       - name: Contact sheets
         # Printed as text too, for tools that can read this log but not download the pictures
         run: |
           mkdir -p sheets; for f in shots/01-*.png shots/02-outfits*.png shots/02-pip.png shots/03-wizard.png shots/03-cape.png shots/05-match-0[3579].png shots/05-match-1[02468].png shots/05-match-2*.png shots/06-*.png shots/08-*.png shots/07-house*-all.png; do convert "$f" -quality 84 "sheets/$(basename "$f" .png).jpg"; done
           montage shots/*.png -tile 3x3 -geometry 667x375+3+3 -quality 82 sheets/sheet-%d.jpg
           for f in sheets/*.jpg; do echo "BEGIN-PICTURE $(basename $f)"; base64 -w 3000 "$f"; echo "END-PICTURE"; done
+      - name: Video with sound
+        run: |
+          read rate channels < shots-film/sound.txt
+          ffmpeg -v error -y -framerate 30 -i shots-film/%05d.jpg -f f32le -ar $rate -ac $channels -i shots-film/sound.raw -vf scale=854:480 -c:v libx264 -preset slow -crf 27 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart -shortest shots/film.mp4
+          ls -la shots/film.mp4; echo "BEGIN-PICTURE film.mp4"; base64 -w 3000 shots/film.mp4; echo "END-PICTURE"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

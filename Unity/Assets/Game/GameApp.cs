@@ -16,7 +16,7 @@ namespace RaccoonRush.Game
         static readonly string[] TwistHints = { "", "You can only see what's near you", "Someone waxed the house", "Loot in the garden makes him chase you" };
 
         Screens _screen = Screens.Menu; Match _match; MatchView _view; Showcase _stage; int _who; readonly int[] _cast = new int[4]; System.Collections.Generic.IEnumerable<Item>[] _outfits; Bot[] _bots; readonly PlayerInput[] _inputs = new PlayerInput[4];
-        readonly Controls _controls = new Controls(); float _clock, _count, _bannerLeft, _bannerAge, _resultsAt; string _banner = ""; Camera _cam; Light _light; int _best; int _daily = NoDaily; bool _newBest;
+        readonly Controls _controls = new Controls(); float _clock, _count, _bannerLeft, _bannerAge, _resultsAt, _jingleAt; string _banner = ""; Camera _cam; Light _light; int _best; int _daily = NoDaily; bool _newBest;
         const int NoDaily = int.MinValue;   // otherwise the number of the daily house being played
         FrameRate _fps; Wardrobe _wardrobe; Wardrobe.Reward _reward; int _page;
 
@@ -31,7 +31,7 @@ namespace RaccoonRush.Game
             _light = new GameObject("Moon").AddComponent<Light>(); _light.type = LightType.Directional; _light.intensity = 1.15f;
             _light.shadows = LightShadows.Soft; _light.transform.rotation = Quaternion.Euler(52, -35, 0); _light.color = Color.white;
             RenderSettings.ambientLight = new Color(0.42f, 0.44f, 0.58f);
-            Icons.Sun = _light; _wardrobe = Wardrobe.Load(PlayerPrefs.GetString("wardrobe", ""));
+            Sound.Start(gameObject); Sound.Music(Tune.Menu); Icons.Sun = _light; _wardrobe = Wardrobe.Load(PlayerPrefs.GetString("wardrobe", ""));
             _who = Mathf.Clamp(PlayerPrefs.GetInt("raccoon", 0), 0, RaccoonModel.All.Length - 1); _stage = new Showcase(); _stage.Dress(_who, _wardrobe.Outfit.ToArray());
         }
 
@@ -59,8 +59,9 @@ namespace RaccoonRush.Game
 
         void Update()
         {
-            float dt = Mathf.Min(Time.deltaTime, 0.1f); TourStep(); Icons.Step(); _bannerLeft -= dt; _bannerAge += dt; _fps.Count();
-            if (_screen == Screens.Countdown && (_count -= dt) <= 0) { _screen = Screens.Playing; _controls.Reset(); Say("GRAB THE LOOT!", 1.5f); }
+            float dt = Mathf.Min(Time.deltaTime, 0.1f); TourStep(); Sound.Step(dt); Music(); Icons.Step(); _bannerLeft -= dt; _bannerAge += dt; _fps.Count();
+            if (_screen == Screens.Countdown) { int was = Mathf.CeilToInt(_count); _count -= dt; int now = Mathf.CeilToInt(_count); if (now > 0 && now < was) Count(); }
+            if (_screen == Screens.Countdown && _count <= 0) { _screen = Screens.Playing; _controls.Reset(); Sound.Play("go", 1, 1, 0, -1, 0, false); Haptics.Play(Buzz.Heavy); Say("GRAB THE LOOT!", 1.5f); }
             if (_screen == Screens.Playing)
             {
                 _controls.Poll(); _clock += dt;
@@ -72,7 +73,7 @@ namespace RaccoonRush.Game
                 }
                 if (_match.Over) Finish();
             }
-            _stage.Show(!InMatch); if (InMatch) _view.Draw(_screen == Screens.Playing ? Mathf.Clamp01(_clock / Rules.Dt) : 1, dt); else _stage.Draw(_cam, _light, dt, _screen == Screens.Results);
+            _stage.Show(!InMatch); if (InMatch) _view.Draw(_screen == Screens.Playing ? Mathf.Clamp01(_clock / Rules.Dt) : 1, dt, _screen == Screens.Playing); else _stage.Draw(_cam, _light, dt, _screen == Screens.Results);
         }
 
         void Finish()
@@ -82,7 +83,18 @@ namespace RaccoonRush.Game
             string key = _daily != NoDaily ? DailyKey(_daily) : "best"; int before = PlayerPrefs.GetInt(key, 0);
             _newBest = mine > before; if (_newBest) { PlayerPrefs.SetInt(key, mine); PlayerPrefs.Save(); }
             _best = PlayerPrefs.GetInt("best", 0);
-            _reward = _wardrobe.Record(_match, Me, _daily != NoDaily ? _daily : (int?)null); SaveWardrobe();
+            _jingleAt = Time.time + 0.9f; _reward = _wardrobe.Record(_match, Me, _daily != NoDaily ? _daily : (int?)null); SaveWardrobe();
+        }
+
+        static void Count() { Sound.Play("count", 1, 1, 0, -1, 0, false); Haptics.Play(Buzz.Medium); }
+
+        /// <summary>Silence while counting down, the match looks after its own music, and a jingle before the menu tune comes back.</summary>
+        void Music()
+        {
+            if (_screen == Screens.Countdown) { Sound.Music(Tune.None); return; } if (_screen == Screens.Playing) return; Sound.Surroundings(0, 0); Sound.Muffled(false);
+            if (_screen != Screens.Results) { Sound.Music(Tune.Menu); return; }
+            if (_jingleAt > 0 && Time.time >= _jingleAt) { _jingleAt = 0; bool won = _match.Ranking()[0] == Me; Sound.Sting(won ? "jingle_win" : "jingle_lose"); if (won) Haptics.Play(Buzz.Success); }
+            Sound.Music(Time.time > _resultsAt + 6.2f ? Tune.Menu : Tune.None);
         }
 
         static string DailyKey(int number) => "daily" + number;

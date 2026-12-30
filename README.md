@@ -13,6 +13,7 @@ Four raccoons break into a house at night. Grab the most loot, bank it at your t
 | `Unity/Assets/Game` | The Unity client: controls, view, interface, build script |
 | `tests/Core.Tests` | Rules tests: `dotnet test tests/Core.Tests` |
 | `tools/BalanceSim` | Thousands of bot matches in seconds: `dotnet run -c Release --project tools/BalanceSim` |
+| `tools/Sound` | Composes the music and builds the sound effects; sources and licences in its `CREDITS.md` |
 | `tools/OutfitDemo`, `tools/ArtStudies` | Export the outfit physics and render it in Blender |
 | `tools/ClientCheck` | Compiles the client without the Unity Editor |
 

@@ -39,6 +39,7 @@ Each one ends with a TestFlight build. Don't start the next until its question i
 - **Style (chosen): Moonlit Toys.** Shiny collectible toys, chunky rounded shapes, big readable silhouettes, warm lamps against blue moonlight. Reference scene: `tools/ArtStudies/scene.py`.
 - **Rendering:** move to Unity's URP at milestone 2, with baked lighting, soft fake shadows and a small set of shared shaders.
 - **Animation:** the biggest difference between cheap and premium. The raccoon needs a hand-polished set: idle, sneak, waddle, run loaded, dash, slip, stunned, caught, win, lose.
+- **Sound:** `tools/Sound` makes all of it: our own sneaky-jazz theme with a second layer that joins while the human is awake, and effects that carry news (snoring turns to snorts as the noise rises). `Sound.cs` plays it, `MatchSound.cs` decides what a match sounds and feels like. The Screenshots job also makes a video with the game's real sound.
 - **Feedback:** each hit gets a sound, a particle effect, a short pause, a vibration and a facial reaction.
 - **Interface:** custom icons, one typeface, animated transitions.
 

@@ -184,7 +184,7 @@ namespace RaccoonRush.Core
                     if (s.Kind == Gadget.Tomato) { p.Splat = Rules.SplatTime; Emit(EventKind.Splatted, p.Pos, s.Owner, p.Id); }
                     else if (s.Kind != Gadget.SqueakyToy && s.Kind != Gadget.StinkySock)
                     {
-                        Emit(EventKind.Hit, p.Pos, s.Owner, p.Id); Hurt(p, s.Dir * (s.Kind == Gadget.Pillow ? 10f : 4f), 1);
+                        Emit(EventKind.Hit, p.Pos, s.Owner, p.Id, (int)s.Kind); Hurt(p, s.Dir * (s.Kind == Gadget.Pillow ? 10f : 4f), 1);
                     }
                 }
                 if (!done && Human.Awake && Human.Trip <= 0 && s.Kind == Gadget.Pillow && Vec2.Distance(Human.Pos, s.Pos) < Rules.HitRange)

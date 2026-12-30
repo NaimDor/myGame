@@ -33,7 +33,7 @@ namespace RaccoonRush.Game
             if (_fps.ShowCounter) Label(Screen.safeArea.xMax - 12 * U, 5, 3.4f, _fps.Measured + " fps", new Color(0.6f, 1f, 0.6f));
         }
 
-        void Begin() { NewMatch(); _screen = Screens.Countdown; _count = 3; }
+        void Begin() { NewMatch(); _screen = Screens.Countdown; _count = 3; Count(); }
 
         // ---- Menus ----
 
@@ -52,13 +52,15 @@ namespace RaccoonRush.Game
 
         void SettingsScreen(float cx)
         {
-            Panel(Units(cx, 50, 152, 92), Fade(Ink, 0.90f), 7); Title(cx, 13, 8, "SETTINGS", Gold); Label(cx, 26, 5, "Frame rate", Color.white);
-            int[] options = _fps.Options.ToArray();
+            Panel(Units(cx, 50, 152, 92), Fade(Ink, 0.90f), 7); Title(cx, 12, 8, "SETTINGS", Gold);
+            bool Switch(int n, string name, bool on) => Press(cx + (n - 1) * 47 * U, 28, name + (on ? ": on" : ": off"), 44, 13, on ? Green : Slate, null, 4.8f);
+            if (Switch(0, "Music", Sound.MusicOn)) Sound.ToggleMusic(); if (Switch(1, "Sounds", Sound.EffectsOn)) Sound.ToggleEffects(); if (Switch(2, "Vibration", Haptics.On)) Haptics.Toggle();
+            Label(cx, 41.5f, 4.6f, "Frame rate", Color.white); int[] options = _fps.Options.ToArray();
             for (int n = 0; n < options.Length; n++)
-                if (Press(cx + (n - (options.Length - 1) / 2f) * 44 * U, 38, options[n] + " fps", 40, 14, _fps.Chosen == options[n] ? Green : Slate, null, 5.5f)) _fps.Choose(options[n]);
-            Label(cx, 50.5f, 3.8f, FrameRate.Hint(_fps.Chosen), Cream);
-            if (Press(cx, 65, _fps.ShowCounter ? "FPS counter: on" : "FPS counter: off", 62, 13, _fps.ShowCounter ? Green : Slate, null, 5)) _fps.ToggleCounter();
-            if (Press(cx, 84, "BACK", 40, 13, Blue, null, 5.5f)) _screen = Screens.Menu;
+                if (Press(cx + (n - (options.Length - 1) / 2f) * 44 * U, 52, options[n] + " fps", 40, 13, _fps.Chosen == options[n] ? Green : Slate, null, 5.2f)) _fps.Choose(options[n]);
+            Label(cx, 63, 3.6f, FrameRate.Hint(_fps.Chosen), Cream);
+            if (Press(cx, 73, _fps.ShowCounter ? "FPS counter: on" : "FPS counter: off", 62, 11.5f, _fps.ShowCounter ? Green : Slate, null, 4.6f)) _fps.ToggleCounter();
+            if (Press(cx, 87.5f, "BACK", 40, 11.5f, Blue, null, 5.2f)) _screen = Screens.Menu;
         }
 
         void RaccoonScreen(float bx)
@@ -68,7 +70,7 @@ namespace RaccoonRush.Game
             {
                 Color c = Art.Hex(RaccoonModel.Colors[i]); float x = bx + (i % 3 - 1) * 28 * U, y = 31 + i / 3 * 29; bool on = i == _who;
                 if (on) Panel(Units(x, y + 0.4f, 28.4f, 29), Color.white, 5.6f);
-                if (Card(x, y, 25.5f, 26, on ? c : Color.Lerp(c, Ink, 0.38f), Icons.Face(i), RaccoonModel.Names[i], "", 4.6f) && !on) { _who = i; PlayerPrefs.SetInt("raccoon", i); PlayerPrefs.Save(); Dress(); }
+                if (Card(x, y, 25.5f, 26, on ? c : Color.Lerp(c, Ink, 0.38f), Icons.Face(i), RaccoonModel.Names[i], "", 4.6f) && !on) { _who = i; PlayerPrefs.SetInt("raccoon", i); PlayerPrefs.Save(); Dress(); Sound.Play("ui_pick"); Sound.Play("voice_happy", 0.9f, MatchSound.Tone[i], 0, -1, 0.12f); Haptics.Play(Buzz.Light); }
             }
             Label(bx, 78, 3.8f, About[_who], Cream); if (Press(bx, 89.5f, "BACK", 40, 12, Blue, null, 5.5f)) _screen = Screens.Menu;
         }
@@ -82,7 +84,7 @@ namespace RaccoonRush.Game
             {
                 Item i = Catalog.All[_page * perPage + n]; float x = cx + (n % 3 - 1) * 31 * U, y = 32 + n / 3 * 34; bool worn = _wardrobe.Worn(i.Slot) == i, owned = _wardrobe.Owns(i), can = _wardrobe.Shinies >= i.Price && i.Goal == Goal.None;
                 string state = worn ? "Wearing" : owned ? "Tap to wear" : i.Goal != Goal.None ? $"{GoalText(i.Goal)} {Mathf.Min(_wardrobe.Progress(i.Goal), i.GoalCount)}/{i.GoalCount}" : $"{i.Price} shinies";
-                if (Card(x, y, 29, 31.5f, worn ? Green : owned ? Blue : can ? Orange : Slate, Icons.Outfit(_who, i), i.Name, state, 3.1f) && (owned ? _wardrobe.Toggle(i) : _wardrobe.Buy(i))) { SaveWardrobe(); Dress(); }
+                if (Card(x, y, 29, 31.5f, worn ? Green : owned ? Blue : can ? Orange : Slate, Icons.Outfit(_who, i), i.Name, state, 3.1f)) { bool ok = owned ? _wardrobe.Toggle(i) : _wardrobe.Buy(i); Sound.Play(!ok ? "ui_no" : owned ? "ui_wear" : "ui_buy"); Haptics.Play(!ok ? Buzz.Medium : owned ? Buzz.Light : Buzz.Success); if (ok) { SaveWardrobe(); Dress(); } }
             }
             if (Press(cx - 27 * U, 91.5f, "BACK", 34, 11, Blue, null, 5)) _screen = Screens.Menu;
             if (Press(cx + 27 * U, 91.5f, $"MORE  {_page + 1}/{pages}", 34, 11, Purple, null, 5)) _page = (_page + 1) % pages;
@@ -217,7 +219,8 @@ namespace RaccoonRush.Game
             if (icon == null) Label(x, y + down, size, s, Color.white);
             else if (above) { float k = height * 1.0f; Icon(new Rect(x - k / 2 * U, r.y + (down - height * 0.20f) * U, k * U, k * U), icon); Label(x, y + down + height * 0.30f, size, s, Color.white); }
             else { float k = height * 1.18f; Icon(new Rect(r.x + 1.5f * U, r.y + (down - height * 0.13f) * U, k * U, k * U), icon); Label(x + height * 0.42f * U, y + down, size, s, Color.white); }
-            return GUI.Button(r, GUIContent.none, GUIStyle.none);
+            if (!GUI.Button(r, GUIContent.none, GUIStyle.none)) return false;
+            Sound.Play(s == "BACK" || s == "MENU" ? "ui_back" : "ui_tap", 1, 1, 0, -1, 0, false); Haptics.Play(Buzz.Light); return true;
         }
 
         bool Card(float x, float y, float width, float height, Color c, Texture icon, string name, string state, float size)
