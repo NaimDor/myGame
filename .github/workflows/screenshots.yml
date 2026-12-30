@@ -47,7 +47,7 @@ jobs:
           game=$(find build -maxdepth 3 -type f \( -name 'tour' -o -name 'tour.x86_64' \) | head -1); sudo chmod +x "$game"; mkdir -p shots
           timeout 1200 xvfb-run -a -s "-screen 0 1334x750x24" "$game" -tour "$PWD/shots" -force-glcore -screen-width 1334 -screen-height 750 -screen-fullscreen 0 -logFile "$PWD/shots/player.log" || echo "player stopped with $?"
           grep -nE "Exception|Error|error|Shader|shader" shots/player.log | head -40 || true
-          ls shots | wc -l; grep -a Filmed shots/player.log || true
+          ls shots | wc -l; grep -aE "^Filmed|^INSIGHT" shots/player.log || true
       - name: Two games play each other
         run: |
           game=$PWD/$(find build -maxdepth 3 -type f \( -name 'tour' -o -name 'tour.x86_64' \) | head -1); failed=0

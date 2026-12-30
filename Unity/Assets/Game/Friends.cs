@@ -15,9 +15,9 @@ namespace RaccoonRush.Game
         Profile Mine(int raccoon) => new Profile { Name = MyName, Raccoon = raccoon, Outfit = _wardrobe.Outfit.ToArray() };
         bool Guest => _party != null && !_party.Hosting;
 
-        void OpenRoom(string code) { LeaveRoom(); _daily = NoDaily; _notice = ""; _asked = Time.time; _link = code == null ? RelayLink.Host() : RelayLink.Join(code); }
+        void OpenRoom(string code) { LeaveRoom(); _daily = NoDaily; _notice = ""; _asked = Time.time; _joinAt = Time.realtimeSinceStartup; Insight.Add("room_try", ("host", code == null)); _link = code == null ? RelayLink.Host() : RelayLink.Join(code); }
 
-        void LeaveRoom() { _party?.Leave(); _party = null; _link?.Close(); _link = null; }
+        void LeaveRoom() { _inRoom = false; _party?.Leave(); _party = null; _link?.Close(); _link = null; }
 
         /// <summary>Every frame, on every screen: a room keeps talking while you look at the results.</summary>
         void StepParty()
@@ -40,13 +40,13 @@ namespace RaccoonRush.Game
         int _lined;
         static Profile Named(Profile p) { if (p.Name == "") p.Name = RaccoonModel.Names[p.Raccoon]; return p; }
 
-        void Thrown(string why) { LeaveRoom(); _notice = why; if (_screen != Screens.Join) _screen = Screens.Friends; Dress(); Sound.Play("ui_no"); Haptics.Play(Buzz.Medium); }
+        void Thrown(string why) { if (InMatch) CloseDiary(false); Insight.Add("room_out", ("why", why.Length > 90 ? why.Substring(0, 90) : why), ("on", _screen.ToString()), ("was_in", _inRoom), ("after", Time.realtimeSinceStartup - _joinAt)); LeaveRoom(); _notice = why; if (_screen != Screens.Join) _screen = Screens.Friends; Dress(); Sound.Play("ui_no"); Haptics.Play(Buzz.Medium); }
 
         void StartOnline(Setup s)
         {
             _view?.Dispose(); _me = _party.Seat; _match = new Match(s.Seed); _bots = new Bot[4]; _stand = new Bot(_me, s.Seed + 5, 0.55f);
             for (int i = 0; i < 4; i++) { _cast[i] = s.Players[i].Raccoon; Names[i] = i == _me ? "You" : s.Players[i].Name; _person[i] = s.Person[i]; }
-            _party.Play(_match); Show(s.Players.Select(p => (System.Collections.Generic.IEnumerable<Item>)p.Outfit).ToArray()); _screen = Screens.Countdown; _count = 3; Count();
+            _party.Play(_match); Show(s.Players.Select(p => (System.Collections.Generic.IEnumerable<Item>)p.Outfit).ToArray()); OpenDiary(s.Seed); _screen = Screens.Countdown; _count = 3; Count();
         }
 
         // ---- Screens ----
@@ -108,7 +108,7 @@ namespace RaccoonRush.Game
         void NextRaccoon()
         {
             int n = RaccoonModel.All.Length, who = _party.Taken[_party.Seat].Raccoon; do who = (who + 1) % n; while (Enumerable.Range(0, Party.Seats).Any(i => i != _party.Seat && _party.Taken[i] != null && _party.Taken[i].Raccoon == who));
-            _party.Change(_party.Hosting ? Named(Mine(who)) : Mine(who)); Sound.Play("ui_pick"); Sound.Play("voice_happy", 0.9f, MatchSound.Tone[who], 0, -1, 0.12f); Haptics.Play(Buzz.Light);
+            _party.Change(_party.Hosting ? Named(Mine(who)) : Mine(who)); Insight.Add("raccoon", ("name", RaccoonModel.Names[who])); Sound.Play("ui_pick"); Sound.Play("voice_happy", 0.9f, MatchSound.Tone[who], 0, -1, 0.12f); Haptics.Play(Buzz.Light);
         }
 
         /// <summary>The buttons under the results of an online match.</summary>

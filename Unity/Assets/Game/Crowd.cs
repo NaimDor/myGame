@@ -33,7 +33,7 @@ namespace RaccoonRush.Game
         // ---- Emotes ----
 
         /// <summary>You say something.</summary>
-        void Say(int emote) { if (Time.time - _said < 0.7f) return; _said = Time.time; if (_party != null) _party.Cheer(emote); else Cheered(MySeat, emote); }
+        void Say(int emote) { if (Time.time - _said < 0.7f) return; _said = Time.time; _emotes++; Insight.Add("emote", ("what", Emote.All[emote].Text), ("on", _screen.ToString())); if (_party != null) _party.Cheer(emote); else Cheered(MySeat, emote); }
 
         /// <summary>A bot says something, a moment later. Only the phone that runs the bots does this.</summary>
         void BotSays(int seat, int emote, float chance, float after = 0.45f)

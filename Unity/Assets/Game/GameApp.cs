@@ -32,7 +32,7 @@ namespace RaccoonRush.Game
             _light.shadows = LightShadows.Soft; _light.transform.rotation = Quaternion.Euler(52, -35, 0); _light.color = Color.white;
             RenderSettings.ambientLight = new Color(0.42f, 0.44f, 0.58f);
             Sound.Start(gameObject); Sound.Music(Tune.Menu); Icons.Sun = _light; _wardrobe = Wardrobe.Load(PlayerPrefs.GetString("wardrobe", ""));
-            Welcome(); _who = Mathf.Clamp(PlayerPrefs.GetInt("raccoon", 0), 0, RaccoonModel.All.Length - 1); _stage = new Showcase(); _stage.Dress(_who, _wardrobe.Outfit.ToArray());
+            Welcome(); _who = Mathf.Clamp(PlayerPrefs.GetInt("raccoon", 0), 0, RaccoonModel.All.Length - 1); _stage = new Showcase(); _stage.Dress(_who, _wardrobe.Outfit.ToArray()); StartInsight();
         }
 
         void NewMatch()
@@ -42,7 +42,7 @@ namespace RaccoonRush.Game
             // Four different raccoons in every match: yours and three others.
             var pick = new Rng(seed + 7); var rest = Enumerable.Range(0, RaccoonModel.All.Length).Where(i => i != _who).ToList(); _cast[Me] = _who;
             for (int i = 1; i < 4; i++) { int k = pick.Range(rest.Count); _cast[i] = rest[k]; rest.RemoveAt(k); Names[i] = RaccoonModel.Names[_cast[i]]; }
-            Show(Outfits(seed));
+            Show(Outfits(seed)); OpenDiary(seed);
         }
 
         /// <summary>Builds the house and everyone in it.</summary>
@@ -66,7 +66,7 @@ namespace RaccoonRush.Game
 
         void Update()
         {
-            float dt = Mathf.Min(Time.deltaTime, 0.1f); TourStep(); StepParty(); StepCrowd(); Sound.Step(dt); Music(); Icons.Step(); _bannerLeft -= dt; _bannerAge += dt; _fps.Count();
+            float dt = Mathf.Min(Time.deltaTime, 0.1f); TourStep(); StepParty(); StepCrowd(); StepInsight(); Sound.Step(dt); Music(); Icons.Step(); _bannerLeft -= dt; _bannerAge += dt; _fps.Count();
             if (_screen == Screens.Countdown) { int was = Mathf.CeilToInt(_count); _count -= dt; int now = Mathf.CeilToInt(_count); if (now > 0 && now < was) Count(); }
             if (_screen == Screens.Countdown && _count <= 0) { _screen = Screens.Playing; _controls.Reset(); Sound.Play("go", 1, 1, 0, -1, 0, false); Haptics.Play(Buzz.Heavy); Say("GRAB THE LOOT!", 1.5f); }
             if (_screen == Screens.Playing)
@@ -92,7 +92,7 @@ namespace RaccoonRush.Game
         }
 
         /// <summary>The match has moved on: show and tell what happened.</summary>
-        void Ticked() { _view.OnTick(); foreach (var e in _match.Events) { Announce(e); Gossip(e); } }
+        void Ticked() { _view.OnTick(); _diary?.Step(); foreach (var e in _match.Events) { Announce(e); Gossip(e); _diary?.Hear(e); } }
 
         void Finish()
         {
@@ -102,7 +102,7 @@ namespace RaccoonRush.Game
             string key = _daily != NoDaily ? DailyKey(_daily) : "best"; int before = PlayerPrefs.GetInt(key, 0);
             _newBest = mine > before; if (_newBest) { PlayerPrefs.SetInt(key, mine); PlayerPrefs.Save(); }
             _best = PlayerPrefs.GetInt("best", 0);
-            _jingleAt = Time.time + 0.9f; _reward = _wardrobe.Record(_match, Me, _daily != NoDaily ? _daily : (int?)null); SaveWardrobe();
+            _jingleAt = Time.time + 0.9f; _reward = _wardrobe.Record(_match, Me, _daily != NoDaily ? _daily : (int?)null); SaveWardrobe(); CloseDiary(true);
         }
 
         static void Count() { Sound.Play("count", 1, 1, 0, -1, 0, false); Haptics.Play(Buzz.Medium); }

@@ -30,7 +30,7 @@ namespace RaccoonRush.Game
         /// </summary>
         IEnumerator Online(bool host, bool relay)
         {
-            string me = host ? "host" : "guest", file = Path.Combine(_tour, "code.txt"); _autoplay = true; RelayLink.Player = me; yield return new WaitForSeconds(1); _screen = Screens.Friends;
+            string me = host ? "host" : "guest", file = Path.Combine(_tour, "code.txt"); _autoplay = true; RelayLink.Player = me; Insight.Answer(true); OpenSession(); yield return new WaitForSeconds(1); _screen = Screens.Friends;
             void Log(string s) => Debug.Log("ONLINE " + me + " " + s); void Stop(string s) { Log("FAILED " + s); Application.Quit(1); }
             if (host) { if (relay) OpenRoom(null); else _link = RelayLink.Direct(true, 7979); } else { while (!File.Exists(file)) yield return new WaitForSeconds(0.2f); yield return new WaitForSeconds(0.5f); if (relay) OpenRoom(File.ReadAllText(file)); else _link = RelayLink.Direct(false, 7979); }
             yield return Until(() => _screen == Screens.Lobby || _notice != "", 40); if (_screen != Screens.Lobby) { Stop("no room: " + _notice); yield break; }
@@ -46,7 +46,7 @@ namespace RaccoonRush.Game
             // Once more, and then the host walks out: the guest must be told.
             if (host) { ((HostParty)_party).StartMatch(5); yield return new WaitForSeconds(8); Log("LEAVING"); LeaveRoom(); _screen = Screens.Menu; yield return new WaitForSeconds(1); }
             else { yield return Until(() => _party == null, 60); if (_party != null) { Stop("not told that the host left"); yield break; } Log("TOLD " + _notice); yield return new WaitForSeconds(0.5f); yield return Shot(me + "-4-left"); }
-            Log("DONE"); Application.Quit();
+            OnApplicationQuit(); yield return Until(() => Insight.Idle, 40); Log($"insight sent {Insight.Sent} {Insight.Trouble}"); Log("DONE"); Application.Quit();
         }
 
         static IEnumerator Until(System.Func<bool> done, float seconds) { for (float end = Time.realtimeSinceStartup + seconds; !done() && Time.realtimeSinceStartup < end;) yield return null; }
@@ -75,7 +75,7 @@ namespace RaccoonRush.Game
         IEnumerator Tour()
         {
             Time.captureFramerate = 30;   // game time follows the frames, however slowly they are drawn
-            StartCoroutine(Film()); yield return new WaitForSeconds(1); yield return Shot("01-gift"); _gift = false; _filming = true; yield return new WaitForSeconds(3); _filming = false; yield return Shot("01-menu"); _screen = Screens.Settings; yield return new WaitForSeconds(0.2f); yield return Shot("01-settings"); _screen = Screens.Friends; yield return new WaitForSeconds(0.2f); yield return Shot("01-friends"); _screen = Screens.Join; _typed = "B7K"; yield return new WaitForSeconds(0.2f); yield return Shot("01-join"); _typed = ""; _screen = Screens.Raccoons;
+            StartCoroutine(Film()); yield return new WaitForSeconds(1); yield return Shot("01-ask"); Insight.Answer(true); OpenSession(); yield return new WaitForSeconds(0.2f); yield return Shot("01-gift"); _gift = false; _filming = true; yield return new WaitForSeconds(3); _filming = false; yield return Shot("01-menu"); _screen = Screens.Settings; yield return new WaitForSeconds(0.2f); yield return Shot("01-settings"); _screen = Screens.Friends; yield return new WaitForSeconds(0.2f); yield return Shot("01-friends"); _screen = Screens.Join; _typed = "B7K"; yield return new WaitForSeconds(0.2f); yield return Shot("01-join"); _typed = ""; _screen = Screens.Raccoons;
             for (int i = 0; i < RaccoonModel.All.Length; i++) { _who = i; Dress(); yield return new WaitForSeconds(1.4f); yield return Shot("02-" + RaccoonModel.All[i]); }
             _screen = Screens.Wardrobe;
             for (_page = 0; _page < 4; _page++) { yield return new WaitForSeconds(0.5f); yield return Shot("02-outfits" + _page); } _page = 0;
@@ -111,7 +111,7 @@ namespace RaccoonRush.Game
             for (int i = 0; i < 24 && _screen == Screens.Playing; i++) { if (i == 5) _controls.Open(true); if (i == 6 || i == 14 || i == 20) Say(i % 6); yield return new WaitForSeconds(i < 12 ? 0.7f : 4); yield return Shot("05-match-" + i.ToString("00")); }
             _filming = false; while (_screen == Screens.Playing && _match.Time < _match.Rules.MatchLength - 12) { for (int k = 0; k < 60 && !_match.Over; k++) { for (int i = 0; i < 4; i++) _inputs[i] = _bots[i].Decide(_match); _match.Tick(_inputs); Ticked(); } yield return null; }
             _filming = true; while (_screen == Screens.Playing) yield return null;
-            yield return new WaitForSeconds(1.5f); yield return Shot("06-results"); Say(0); yield return new WaitForSeconds(3); yield return Shot("06-results-b"); _stats = true; _statsAt = Time.time; yield return new WaitForSeconds(3); yield return Shot("06-stats"); _filming = false; _track.Dispose(); Debug.Log($"Filmed {_frames} frames, loudest sample {_loudest:0.00}, before limiting {Limiter.Peak:0.00}, limited {Limiter.Caught} of {Limiter.All}"); AudioRenderer.Stop(); Application.Quit();
+            yield return new WaitForSeconds(1.5f); yield return Shot("06-results"); Say(0); yield return new WaitForSeconds(3); yield return Shot("06-results-b"); _stats = true; _statsAt = Time.time; yield return new WaitForSeconds(3); yield return Shot("06-stats"); _filming = false; _track.Dispose(); Debug.Log($"Filmed {_frames} frames, loudest sample {_loudest:0.00}, before limiting {Limiter.Peak:0.00}, limited {Limiter.Caught} of {Limiter.All}"); AudioRenderer.Stop(); OnApplicationQuit(); yield return Until(() => Insight.Idle, 40); Debug.Log($"INSIGHT sent {Insight.Sent}, all arrived: {Insight.Idle} {Insight.Trouble}"); Application.Quit();
         }
 #endif
     }
