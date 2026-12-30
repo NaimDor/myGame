@@ -1,0 +1,139 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.rr { display: grid; gap: var(--cds-gap-xl); color: var(--color-fg); font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); }
+.rr-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.rr-lead { margin: var(--cds-gap-sm) 0 0; max-width: 62ch; }
+.rr-grid { display: grid; gap: var(--cds-gap-lg); grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; }
+.rr-tiles { display: grid; gap: var(--cds-gap-md); grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); }
+.rr-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.rr-h { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; }
+.rr-sec { display: grid; gap: var(--cds-gap-md); min-width: 0; }
+.rr-note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 4px 0 var(--cds-gap-md); }
+.rr-name { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.rr-big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: 2rem; line-height: 1.2; display: block; font-variant-numeric: tabular-nums; }
+.rr-up { color: var(--color-ok); } .rr-down { color: var(--color-bad); }
+.rr-plot { position: relative; min-height: 170px; }
+.rr-plot svg { display: block; width: 100%; } .rr-plot text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+.rr-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: 6px; padding: 4px 8px; font-size: var(--cds-font-size-caption); white-space: nowrap; }
+.rr-bars { display: grid; grid-template-columns: minmax(70px, max-content) 1fr max-content; gap: 8px 12px; align-items: center; align-content: start; min-height: 90px; }
+.rr-track { height: 14px; } .rr-fill { height: 100%; min-width: 2px; border-radius: 0 4px 4px 0; }
+.rr-val { font-variant-numeric: tabular-nums; text-align: right; } .rr-val small { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-left: 6px; }
+.rr-scroll { overflow-x: auto; }
+.rr-table { border-collapse: collapse; width: 100%; color: var(--color-fg); font-size: var(--cds-font-size-body); font-variant-numeric: tabular-nums; }
+.rr-table th { text-align: right; font-weight: 400; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); padding: 4px 0 4px 10px; white-space: nowrap; vertical-align: bottom; }
+.rr-table td { text-align: right; padding: 6px 0 6px 10px; border-top: 1px solid var(--color-border-line); }
+.rr-table th.t, .rr-table td.t { text-align: left; } .rr-table th:first-child, .rr-table td:first-child { padding-left: 0; } .rr-table td.w { overflow-wrap: anywhere; min-width: 180px; }
+.rr-empty { color: var(--color-fg-muted); padding: 10px 0; }
+</style>
+<div class="rr">
+  <header>
+    <h1 class="rr-title" id="title">Raccoon Rush: how people play</h1>
+    <p class="rr-lead" data-when="some" hidden>In the last 7 days, <b data-draw="s-players" data-source="headline" data-field="players" data-row="0">—</b> people played <b data-draw="s-matches" data-source="headline" data-field="matches" data-row="0">—</b> matches. Newest data: <span data-draw="s-latest" data-source="headline" data-field="latest" data-row="0">—</span> UTC.</p>
+    <p class="rr-lead" data-when="none" hidden>No phone has reported yet. Numbers appear once someone has version 0.7.0, taps YES when the game asks, and plays.</p>
+    <p class="rr-note">Only players who said yes are counted, each under a random number. Our own test runs are left out.</p>
+  </header>
+
+  <section class="rr-tiles" id="headline">
+    <div class="rr-card" id="tile-players" data-embeddable><span class="rr-name">Players, last 7 days</span><span class="rr-big dash-skeleton" data-draw="n-players" data-source="headline" data-field="players" data-row="0">—</span><span class="rr-name"><span data-draw="c-players" data-source="headline" data-field="players_change" data-row="0">—</span> vs the 7 days before</span></div>
+    <div class="rr-card" id="tile-matches" data-embeddable><span class="rr-name">Matches, last 7 days</span><span class="rr-big dash-skeleton" data-draw="n-matches" data-source="headline" data-field="matches" data-row="0">—</span><span class="rr-name"><span data-draw="c-matches" data-source="headline" data-field="matches_change" data-row="0">—</span> vs the 7 days before</span></div>
+    <div class="rr-card" id="tile-each" data-embeddable><span class="rr-name">Matches per player, last 7 days</span><span class="rr-big dash-skeleton" data-draw="n-per_player" data-source="headline" data-field="per_player" data-row="0">—</span><span class="rr-name">more means more addictive</span></div>
+    <div class="rr-card" id="tile-minutes" data-embeddable><span class="rr-name">Minutes per visit, last 7 days</span><span class="rr-big dash-skeleton" data-draw="n-minutes" data-source="headline" data-field="minutes" data-row="0">—</span><span class="rr-name"><span data-draw="c-minutes" data-source="headline" data-field="minutes_change" data-row="0">—</span> vs the 7 days before</span></div>
+  </section>
+
+  <section class="rr-grid">
+    <div class="rr-card" id="players-per-day" data-embeddable><h2 class="rr-h">Players per day</h2><p class="rr-note">Last 30 days, UTC</p><div class="rr-plot dash-skeleton" data-draw="d-players" data-source="daily"></div></div>
+    <div class="rr-card" id="matches-per-day" data-embeddable><h2 class="rr-h">Matches per day</h2><p class="rr-note">Last 30 days, UTC</p><div class="rr-plot dash-skeleton" data-draw="d-matches" data-source="daily"></div></div>
+  </section>
+
+  <section class="rr-sec"><h2 class="rr-h" id="stay">Do they stay?</h2><div class="rr-grid">
+    <div class="rr-card" id="funnel" data-embeddable><h3 class="rr-h">How far players get</h3><p class="rr-note">Everyone so far</p><div class="rr-bars dash-skeleton" data-draw="b-funnel" data-source="funnel"></div></div>
+    <div class="rr-card" id="retention" data-embeddable><h3 class="rr-h">Who comes back</h3><p class="rr-note">Share of players still playing this many days after their first day, or later</p><div class="rr-bars dash-skeleton" data-draw="b-retention" data-source="retention"></div></div>
+    <div class="rr-card" id="leaving" data-embeddable><h3 class="rr-h">Where they stop</h3><p class="rr-note">The screen that was open when a visit ended</p><div class="rr-bars dash-skeleton" data-draw="b-leaving" data-source="leaving"></div></div>
+  </div></section>
+
+  <section class="rr-sec"><h2 class="rr-h" id="matches">What happens in matches</h2><div class="rr-grid">
+    <div class="rr-card" id="modes" data-embeddable><h3 class="rr-h">By kind of match</h3><p class="rr-note">Finished matches. Score and first bank (seconds) are the middle value.</p><div class="rr-scroll"><table class="rr-table" data-source="modes" data-row-key="kind"><thead><tr><th class="t" data-field="kind">Kind</th><th data-field="matches">Matches</th><th data-field="won">Won %</th><th data-field="score">Score</th><th data-field="first_bank">First bank</th><th data-field="caught">Caught</th></tr></thead><tbody data-draw="t-modes"></tbody></table></div></div>
+    <div class="rr-card" id="twists" data-embeddable><h3 class="rr-h">By twist</h3><p class="rr-note">Finished matches. Score and first bank (seconds) are the middle value.</p><div class="rr-scroll"><table class="rr-table" data-source="twists" data-row-key="kind"><thead><tr><th class="t" data-field="kind">Twist</th><th data-field="matches">Matches</th><th data-field="won">Won %</th><th data-field="score">Score</th><th data-field="first_bank">First bank</th><th data-field="caught">Caught</th></tr></thead><tbody data-draw="t-twists"></tbody></table></div></div>
+    <div class="rr-card" id="raccoons" data-embeddable><h3 class="rr-h">Raccoons people choose</h3><p class="rr-note">All play the same, so big differences in wins are luck or skill</p><div class="rr-scroll"><table class="rr-table" data-source="raccoons" data-row-key="raccoon"><thead><tr><th class="t" data-field="raccoon">Raccoon</th><th data-field="matches">Matches</th><th data-field="players">Players</th><th data-field="won">Won %</th><th data-field="score">Average score</th></tr></thead><tbody data-draw="t-raccoons"></tbody></table></div></div>
+    <div class="rr-card" id="gadgets" data-embeddable><h3 class="rr-h">Gadgets</h3><p class="rr-note">Picked up but rarely used means people don't get it</p><div class="rr-scroll"><table class="rr-table" data-source="gadgets" data-row-key="gadget"><thead><tr><th class="t" data-field="gadget">Gadget</th><th data-field="taken">Picked up</th><th data-field="used">Used</th><th data-field="hits">Hits</th><th data-field="got_you">Got hit</th></tr></thead><tbody data-draw="t-gadgets"></tbody></table></div></div>
+    <div class="rr-card" id="rooms" data-embeddable><h3 class="rr-h">Where they spend a match</h3><p class="rr-note">Share of playing time in each room</p><div class="rr-bars dash-skeleton" data-draw="b-rooms" data-source="rooms"></div></div>
+    <div class="rr-card" id="shop" data-embeddable><h3 class="rr-h">Outfits</h3><p class="rr-note">Too dear and locked count taps by people who wanted it</p><div class="rr-scroll"><table class="rr-table" data-source="shop" data-row-key="item"><thead><tr><th class="t" data-field="item">Item</th><th data-field="price">Price</th><th data-field="bought">Bought</th><th data-field="too_dear">Too dear</th><th data-field="locked">Locked</th></tr></thead><tbody data-draw="t-shop"></tbody></table></div></div>
+  </div></section>
+
+  <section class="rr-sec"><h2 class="rr-h" id="technical">Does it work?</h2><div class="rr-grid">
+    <div class="rr-card" id="online" data-embeddable><h3 class="rr-h">Playing with friends</h3><p class="rr-note">Seconds is the middle time to get into a room</p><div class="rr-scroll"><table class="rr-table" data-source="online" data-row-key="what"><thead><tr><th class="t" data-field="what">Room</th><th data-field="tries">Tries</th><th data-field="worked">Worked</th><th data-field="seconds">Seconds</th></tr></thead><tbody data-draw="t-online"></tbody></table></div></div>
+    <div class="rr-card" id="devices" data-embeddable><h3 class="rr-h">Phones</h3><p class="rr-note">Stutters are pauses over 0.1 s, per match. Delay, in ms, is for joined rooms.</p><div class="rr-scroll"><table class="rr-table" data-source="devices" data-row-key="model"><thead><tr><th class="t" data-field="model">Model</th><th data-field="matches">Matches</th><th data-field="fps">Usual fps</th><th data-field="slowest">Slowest</th><th data-field="hitches">Stutters</th><th data-field="delay_ms">Delay</th></tr></thead><tbody data-draw="t-devices"></tbody></table></div></div>
+  </div>
+    <div class="rr-card" id="troubles" data-embeddable><h3 class="rr-h">Errors and broken connections</h3><p class="rr-note">Most frequent first. "The host left the room" is normal when a friend stops.</p><div class="rr-scroll"><table class="rr-table" data-source="troubles" data-row-key="kind,what"><thead><tr><th class="t" data-field="kind">Kind</th><th class="t" data-field="what">What</th><th data-field="times">Times</th><th data-field="players">Players</th><th data-field="build">Version</th><th data-field="last">Last, UTC</th></tr></thead><tbody data-draw="t-troubles"></tbody></table></div></div>
+  </section>
+  <p class="rr-note">Space used in the shared database: <span data-draw="s-stored" data-source="headline" data-field="stored_mb" data-row="0">—</span> MB. Collecting stops at 250 MB, so everything else stored there always has room.</p>
+</div>
+<script>
+const IDS = ['headline', 'daily', 'retention', 'funnel', 'leaving', 'modes', 'twists', 'raccoons', 'gadgets', 'rooms', 'shop', 'online', 'devices', 'troubles'];
+for (const id of IDS) dash.loader(id, {
+  description: 'Takes the rows out of the text that Supabase answers with.',
+  fn: ({answer}) => {
+    const m = typeof answer === 'string' && answer.match(/^<untrusted-data-[^>]+>\n([\s\S]*)\n<\/untrusted-data-/m);
+    if (!m) throw new Error(typeof answer === 'string' ? answer.slice(0, 200) : 'Unexpected answer');
+    return JSON.parse(m[1]);
+  },
+});
+const WORDS = {solo: 'Alone', daily: 'Daily', host: 'Hosted', guest: 'Joined', None: 'No twist', PowerCut: 'Power cut', SlipperyFloors: 'Slippery floors', GuardDog: 'Guard dog', SqueakyToy: 'Squeaky toy', BananaPeel: 'Banana', PotsOnString: 'Pots', StinkySock: 'Stinky sock', GluePuddle: 'Glue', FakeLoot: 'Fake loot', Loot: 'Thrown loot', Living: 'Living room', Bath: 'Bathroom', Play: 'Playroom', Wardrobe: 'Outfits', Raccoons: 'Choosing a raccoon', Playing: 'In a match', Menu: 'Main menu'};
+const say = (v) => WORDS[v] ?? String(v ?? '—');
+const num = (v) => v === null || v === undefined || v === '' ? '—' : d3.format(',')(+v);
+const ready = (el, id) => { const g = dash.data(id); if (g.status !== 'loading') el.classList.remove('dash-skeleton'); return g; };
+const nothing = (el, g, tag = 'p') => { const e = document.createElement(tag); e.className = 'rr-empty'; e.textContent = g.status === 'error' ? 'This didn’t load.' : g.status === 'ok' ? 'Nothing yet.' : ''; el.replaceChildren(e); return e; };
+
+dash.onData(() => {
+  const g = dash.data('headline'), some = g.status === 'ok' && g.data[0] && g.data[0].latest;
+  for (const e of document.querySelectorAll('.rr [data-when]')) e.hidden = g.status !== 'ok' || (e.dataset.when === 'some') !== !!some;
+});
+
+// Single numbers
+for (const [name, field] of [['s-players', 'players'], ['s-matches', 'matches'], ['s-latest', 'latest'], ['s-stored', 'stored_mb'], ['n-players', 'players'], ['n-matches', 'matches'], ['n-per_player', 'per_player'], ['n-minutes', 'minutes']])
+  dash.draw(name, (el) => { const g = ready(el, 'headline'), v = g.status === 'ok' && g.data[0] ? g.data[0][field] : null; el.textContent = field === 'latest' ? v ?? '—' : num(v); });
+for (const f of ['players', 'matches', 'minutes'])
+  dash.draw('c-' + f, (el) => { const g = dash.data('headline'), v = g.status === 'ok' && g.data[0] ? g.data[0][f + '_change'] : null; el.textContent = v === null ? '—' : d3.format('+,')(+v); el.className = v > 0 ? 'rr-up' : v < 0 ? 'rr-down' : ''; });
+
+// One bar per day
+const day = d3.utcParse('%Y-%m-%d'), short = d3.utcFormat('%b %-d');
+for (const [name, field, word] of [['d-players', 'players', 'players'], ['d-matches', 'matches', 'matches']])
+  dash.draw(name, (el) => {
+    const g = ready(el, 'daily'); if (g.status !== 'ok' || !g.data.length) { nothing(el, g); return; }
+    const rows = g.data.map((r) => ({day: day(r.day), n: +r[field], fresh: +r.new_players})), W = el.clientWidth, H = 170, top = Math.max(4, d3.max(rows, (r) => r.n)), y = d3.scaleLinear([0, top], [H - 24, 8]).nice(4);
+    const ticks = y.ticks(4).filter(Number.isInteger), left = 12 + 7.5 * Math.max(...ticks.map((t) => num(t).length)), x = d3.scaleBand(rows.map((r) => r.day), [left, W - 2]).paddingInner(0.22);
+    el.replaceChildren(); const svg = d3.select(el).append('svg').attr('height', H).attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', `${word} per day, last 30 days, highest ${num(d3.max(rows, (r) => r.n))}`);
+    svg.append('g').selectAll('line').data(ticks).join('line').attr('x1', left).attr('x2', W).attr('y1', y).attr('y2', y).style('stroke', (t) => t ? 'var(--cds-chart-grid)' : 'var(--cds-chart-axis)');
+    svg.append('g').selectAll('text').data(ticks).join('text').attr('x', left - 6).attr('y', y).attr('dy', '0.32em').attr('text-anchor', 'end').text(num);
+    const step = W < 420 ? 10 : 7; svg.append('g').selectAll('text').data(rows.filter((_, i) => (rows.length - 1 - i) % step === 0)).join('text').attr('x', (r) => Math.min(x(r.day) + x.bandwidth() / 2, W - 20)).attr('y', H - 6).attr('text-anchor', 'middle').text((r) => short(r.day));
+    const w = x.bandwidth(), base = y(0), round = (r) => { const h = base - y(r.n), k = Math.min(4, w / 2, h); return `M${x(r.day)},${base}v${-(h - k)}q0,${-k} ${k},${-k}h${w - 2 * k}q${k},0 ${k},${k}v${h - k}z`; };
+    const bars = svg.append('g').selectAll('path').data(rows).join('path').attr('d', (r) => r.n ? round(r) : '').style('fill', dash.colors[0]);
+    const tip = d3.select(el).append('div').attr('class', 'rr-tip').property('hidden', true);
+    svg.on('pointermove', (e) => { const px = d3.pointer(e)[0], i = Math.max(0, Math.min(rows.length - 1, Math.floor((px - left) / x.step()))), r = rows[i]; bars.style('opacity', (b) => b === r ? 1 : 0.45); tip.property('hidden', false).text(`${short(r.day)}: ${num(r.n)} ${word}` + (field === 'players' ? `, ${num(r.fresh)} new` : '')); const tw = tip.node().offsetWidth; tip.style('left', Math.max(0, Math.min(W - tw, x(r.day) + w / 2 - tw / 2)) + 'px').style('top', '0px'); })
+      .on('pointerleave', () => { bars.style('opacity', 1); tip.property('hidden', true); });
+  });
+
+// Bars with their value beside them
+for (const [id, name, value, percent, note] of [['funnel', 'step', 'percent', true, (r) => num(r.players)], ['retention', 'day', 'percent', true, (r) => `${num(r.returned)} of ${num(r.players)}`], ['leaving', 'screen', 'percent', true, (r) => num(r.times)], ['rooms', 'room', 'percent', true, () => '']])
+  dash.draw('b-' + id, (el) => {
+    const g = ready(el, id), rows = g.status === 'ok' ? g.data.filter((r) => r[value] !== null) : []; if (!rows.length) { nothing(el, g).style.gridColumn = '1 / -1'; return; }
+    const top = id === 'rooms' || id === 'leaving' ? d3.max(rows, (r) => +r[value]) : 100; el.replaceChildren(...rows.flatMap((r) => {
+      const a = document.createElement('span'), b = document.createElement('span'), c = document.createElement('span'), f = document.createElement('div'), n = document.createElement('span'), s = document.createElement('small');
+      a.textContent = id === 'retention' ? `Day ${r.day}` : id === 'leaving' && r[name] === 'Join' ? 'Entering a code' : say(r[name]); b.className = 'rr-track'; f.className = 'rr-fill'; f.style.width = 100 * r[value] / top + '%'; f.style.background = dash.colors[0]; b.append(f);
+      c.className = 'rr-val'; n.textContent = num(r[value]) + '%'; s.textContent = note(r); c.append(n, s); return [a, b, c];
+    }));
+  });
+
+// Tables: the columns are the ones the heading names
+for (const id of ['modes', 'twists', 'raccoons', 'gadgets', 'shop', 'online', 'devices', 'troubles'])
+  dash.draw('t-' + id, (el) => {
+    const table = el.closest('table'); if (!table) return; const heads = [...table.querySelectorAll('th')], keys = table.dataset.rowKey.split(','), g = dash.data(id);
+    if (g.status !== 'ok' || !g.data.length) { const tr = document.createElement('tr'); el.replaceChildren(tr); nothing(tr, g, 'td').colSpan = heads.length; return; }
+    el.replaceChildren(...g.data.map((r) => {
+      const tr = document.createElement('tr'); tr.dataset.key = keys.map((k) => encodeURIComponent(r[k])).join(',');
+      for (const h of heads) { const td = document.createElement('td'), f = h.dataset.field, words = h.classList.contains('t'); td.className = words ? f === 'what' && id === 'troubles' ? 't w' : 't' : ''; td.textContent = words ? say(r[f]) : f === 'build' || f === 'last' ? r[f] : f === 'price' && !+r[f] ? 'Earned' : num(r[f]); tr.append(td); }
+      return tr;
+    }));
+  });
+</script>
