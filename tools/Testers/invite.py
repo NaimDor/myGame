@@ -55,12 +55,21 @@ def main():
     people = list(friends())
     if not people: return print("No TESTERS secret, so nobody was invited.")
 
+    # Adding someone twice gives an error that says nothing useful, so the group's own list decides who is in.
+    def members():
+        code, a = call("GET", f"betaGroups/{groups[0]['id']}/betaTesters", limit=200)
+        if code != 200: problem(f"Can't read the test group ({code}): {why(a)}"); return None
+        return {(t["attributes"].get("email") or "").lower(): t["attributes"].get("state") for t in a["data"]}
+
+    inside = members()
+    if inside is None: return
     for i, (mail, first, last) in enumerate(people, 1):
         who = f"friend {i} of {len(people)}"
+        if mail in inside: print(f"{who}: accepted, and is in the test group (TestFlight says {inside[mail]})"); continue
         code, a = call("GET", "users", **{"filter[username]": mail})
         if code == 200 and a["data"]:
             code, a = call("POST", "betaTesters", {"data": {"type": "betaTesters", "attributes": {"email": mail, "firstName": first, "lastName": last}, "relationships": {"betaGroups": {"data": [{"type": "betaGroups", "id": groups[0]["id"]}]}}}})
-            if code == 201 or code == 409 and "exist" in why(a).lower(): print(f"{who}: accepted, and is in the test group")
+            if code == 201 or mail in (members() or {}): print(f"{who}: accepted, and is in the test group (just added)")
             else: problem(f"{who}: accepted, but could not be added to the group ({code}): {why(a)}")
             continue
         code, a = call("GET", "userInvitations", **{"filter[email]": mail})
