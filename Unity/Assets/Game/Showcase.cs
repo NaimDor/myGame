@@ -55,7 +55,7 @@ namespace RaccoonRush.Game
         /// <summary>All four after a match, best first: the winner dances, the last one sulks on the floor.</summary>
         public void Podium(IList<(int Seat, int Who, IEnumerable<Item> Outfit)> best)
         {
-            Clear(); _wantFar = 6.0f;
+            Clear(); _wantFar = 6.9f;
             for (int i = 0; i < best.Count; i++)
             {
                 var at = new Vector3(Spots[i], Steps[i], i == 0 ? 0.1f : i == 3 ? -0.35f : 0); var a = Add(best[i].Seat, best[i].Who, best[i].Outfit, at, 172 + Spots[i] * 8); a.Winner = i == 0; a.Loser = i == best.Count - 1; a.Next = 2 + i * 1.3f;

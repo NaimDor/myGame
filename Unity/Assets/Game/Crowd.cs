@@ -56,7 +56,7 @@ namespace RaccoonRush.Game
         }
 
         /// <summary>The six choices as buttons, under the raccoons on the left.</summary>
-        void EmoteRow(float x, float y) { for (int i = 0; i < Emote.All.Length; i++) if (Press(x + (i - 2.5f) * 13.6f * U, y, Emote.All[i].Text, 12.6f, 8.6f, Art.Hex(Emote.All[i].Color), null, 3.1f)) Say(i); }
+        void EmoteRow(float x, float y) { for (int i = 0; i < Emote.All.Length; i++) if (Press(x + (i - 2.5f) * 12.8f * U, y, Emote.All[i].Text, 11.7f, 8.6f, Art.Hex(Emote.All[i].Color), null, 3.1f)) Say(i); }
 
         /// <summary>The button during a match, and the choices while it is open. Controls reads the fingers, because the other thumb is busy.</summary>
         void EmoteButton()
@@ -98,7 +98,7 @@ namespace RaccoonRush.Game
                     float size = _person[i] ? 3.3f : 2.7f, w = 2.6f + Names[i].Length * size * 0.54f, y = at.y / U - 1.5f; if (_person[i]) Round(Units(at.x, y, w + 0.9f, size * 1.6f + 0.9f), Fade(Color.white, 0.95f), 3); Round(Units(at.x, y, w, size * 1.6f), Fade(Color.Lerp(Art.PlayerColors[i], Ink, 0.30f), _person[i] ? 1 : 0.72f), 3); Label(at.x, y, size, Names[i], Color.white); at.y -= (size * 1.6f + 1.2f) * U;
                 }
                 if (!says) continue; if (seen) Bubble(at, _saying[i].What, age, 5);
-                else { var e = Emote.All[_saying[i].What]; float x = Screen.safeArea.xMin + 54 * U; Panel(Units(x, _row[i], 21, 6.6f), Fade(Color.white, 0.96f), 3.3f); Label(x, _row[i], 4, e.Text, Art.Hex(e.Color), TextAnchor.MiddleCenter, false); }   // out of sight: beside their score
+                else { var e = Emote.All[_saying[i].What]; float x = Screen.safeArea.xMin + 51 * U; Panel(Units(x, _row[i], 17.5f, 6.6f), Fade(Color.white, 0.96f), 3.3f); Label(x, _row[i], 4, e.Text, Art.Hex(e.Color), TextAnchor.MiddleCenter, false); }   // out of sight: beside their score
             }
         }
 
@@ -150,11 +150,11 @@ namespace RaccoonRush.Game
         {
             Panel(Units(cx, 50, 166, 95), Fade(Ink, 0.93f), 7); int[] rank = _match.Ranking(); float left = cx - 42 * U, right = cx + 40 * U; const float cell = 14.2f;
             Title(left, 11, 7, "WHO GOT WHO", Gold); Label(left, 19, 3.3f, "Tackles, throws and traps. Read it from left to right.", Cream); int most = 1; for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) most = Mathf.Max(most, _tally.Got[i, j]);
-            float X(int j) => left + (j - 1.5f) * cell * U + 8 * U; float Y(int i) => 41.5f + i * 12.2f; Label(left - 33 * U, 29.5f, 3, "got", Fade(Cream, 0.7f));
+            float X(int j) => left + (j - 1.5f) * cell * U + 13 * U; float Y(int i) => 41.5f + i * 12.2f; Label(left - 36 * U, 29.5f, 3, "got", Fade(Cream, 0.7f));
             for (int j = 0; j < 4; j++) { Badge(X(j), 29.5f, 4.3f, _cast[rank[j]]); }
             for (int i = 0; i < 4; i++)
             {
-                int a = rank[i]; Badge(left - 34 * U, Y(i), 4.3f, _cast[a]); Label(left - 21.5f * U, Y(i), Mathf.Min(3.4f, 28f / Mathf.Max(1, Names[a].Length)), Names[a], a == Me ? Gold : Color.white);
+                int a = rank[i]; Badge(left - 36 * U, Y(i), 4.3f, _cast[a]); Label(left - 30 * U, Y(i), Mathf.Min(3.4f, 27f / Mathf.Max(1, Names[a].Length)), Names[a], a == Me ? Gold : Color.white, TextAnchor.MiddleLeft);
                 for (int j = 0; j < 4; j++) { int n = _tally.Got[a, rank[j]]; bool own = i == j; Color c = own ? Fade(Color.white, 0.05f) : Color.Lerp(Fade(Color.white, 0.10f), Fade(Red, 0.95f), n == 0 ? 0 : 0.25f + 0.75f * n / most); Round(Units(X(j), Y(i), cell - 1.4f, 10.8f), c, 2.6f); if (n > 0 || !own) Label(X(j), Y(i), n > 0 ? 5.6f : 4, n > 0 ? n.ToString() : "-", n > 0 ? Color.white : Fade(Color.white, 0.35f)); }
             }
             int nemesis = _tally.Nemesis(Me); Label(left, 90.5f, 3.7f, nemesis < 0 ? "Nobody laid a paw on you." : $"Your nemesis: {Names[nemesis]}", Gold); Title(right, 11, 7, "AWARDS", Gold);

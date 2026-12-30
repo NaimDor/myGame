@@ -28,7 +28,7 @@ namespace RaccoonRush.Game
                     if (_match.Twist != Twist.None) { Panel(Units(cx, 74, 92, 20), Fade(Ink, 0.82f), 5); Title(cx, 70.5f, 8, TwistNames[(int)_match.Twist], Gold); Label(cx, 79, 4, TwistHints[(int)_match.Twist], Color.white); }
                     break;
                 case Screens.Playing: if (_photo) break; Hud(); Touch(); break;
-                case Screens.Results: if (_stats) StatsScreen(cx); else { StageCrowd(i => Names[i]); EmoteRow(cx - 45 * U, 90); Results(cx + 36 * U); } break;
+                case Screens.Results: if (_stats) StatsScreen(cx); else { StageCrowd(i => Names[i]); EmoteRow(cx - 47.8f * U, 90); Results(cx + 36 * U); } break;
                 case Screens.Friends: FriendsScreen(cx + 38 * U); break;
                 case Screens.Join: JoinScreen(cx); break;
                 case Screens.Lobby: StageCrowd(i => _stage.Count > 1 ? _party.Taken[i]?.Name ?? "" : ""); EmoteRow(cx - 47 * U, 90); LobbyScreen(cx + 36 * U); break;
@@ -120,7 +120,7 @@ namespace RaccoonRush.Game
                 int id = rank[i]; float y = 29.5f + 9 * i; Panel(Units(cx, y, 78, 8.3f), id == Me ? Fade(Color.white, 0.95f) : Fade(Ink, 0.80f), 4.3f); Color c = id == Me ? Ink : Color.white;
                 Badge(cx - 34.5f * U, y, 4.1f, _cast[id]); Label(cx - 27 * U, y, 4.8f, $"{i + 1}.  {Names[id]}", c, TextAnchor.MiddleLeft, id != Me); Label(cx + 35 * U, y, 5.2f, _match.Players[id].Banked.ToString(), id == Me ? Art.Hex("d9822b") : Gold, TextAnchor.MiddleRight, id != Me);
             }
-            Label(cx, 64.3f, 3.5f, Award(), Cream); if (Press(cx, 71.5f, "WHO GOT WHO?", 52, 7.6f, Purple, null, 4.4f)) { _stats = true; _statsAt = Time.time; }
+            string award = Award(); Label(cx, 64.3f, Mathf.Min(3.5f, 150f / Mathf.Max(1, award.Length)), award, Cream); if (Press(cx, 71.5f, "WHO GOT WHO?", 52, 7.6f, Purple, null, 4.4f)) { _stats = true; _statsAt = Time.time; }
             Label(cx, 79.3f, 3.8f, (_daily != NoDaily ? $"Best today: {PlayerPrefs.GetInt(DailyKey(_daily), 0)}   " : "") + $"+{_reward.Shinies} shinies" + (_reward.DailyBonus ? " (daily bonus!)" : "") + string.Concat(_reward.Unlocked.Select(i => $"   UNLOCKED: {i.Name}!")), Gold);
             if (Time.time - _resultsAt < 0.8f) return;   // stops an accidental tap
             if (_party != null) { ResultsOnline(cx); return; }
