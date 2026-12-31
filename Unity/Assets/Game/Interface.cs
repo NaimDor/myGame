@@ -232,9 +232,9 @@ namespace RaccoonRush.Game
         {
             string text = id == null ? T(s) : s; id = id ?? s;
             var r = Units(x, y, width, height); float down = Raise(r, c, Mathf.Min(4.5f, height / 2)) / U;
-            if (icon == null) Label(x, y + down, size, text, Color.white, fit: width - Mathf.Min(3, width * 0.14f));
+            if (icon == null) Label(x, y + down, size, text, Color.white, fit: width - Mathf.Min(5, width * 0.14f));
             else if (above) { float k = height * 1.0f; Icon(new Rect(x - k / 2 * U, r.y + (down - height * 0.20f) * U, k * U, k * U), icon); Label(x, y + down + height * 0.30f, size, text, Color.white, fit: width - 2); }
-            else { float k = height * 1.18f; float off = width < 50 ? k * 0.5f + 0.4f : height * 0.42f; Icon(new Rect(Rtl ? r.xMax - (1.5f + k) * U : r.x + 1.5f * U, r.y + (down - height * 0.13f) * U, k * U, k * U), icon); Label(x + Side * off * U, y + down, size, text, Color.white, fit: 2 * (width / 2 - off) - 1.4f); }
+            else { float k = height * 1.18f; float off = width < 50 ? k * 0.5f + 0.4f : height * 0.42f; Icon(new Rect(Rtl ? r.xMax - (1.5f + k) * U : r.x + 1.5f * U, r.y + (down - height * 0.13f) * U, k * U, k * U), icon); Label(x + Side * off * U, y + down, size, text, Color.white, fit: 2 * Mathf.Min(width / 2 - off - (width < 50 ? 0.7f : 2), width / 2 + off - k - 2)); }
             if (!GUI.Button(r, GUIContent.none, GUIStyle.none)) return false;
             Sound.Play(id == "BACK" || id == "MENU" || id == "LEAVE" || id == "CANCEL" ? "ui_back" : "ui_tap", 1, 1, 0, -1, 0, false); Haptics.Play(Buzz.Light); Tapped(id); return true;
         }
