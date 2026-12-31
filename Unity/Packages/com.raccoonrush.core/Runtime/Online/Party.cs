@@ -29,8 +29,9 @@ namespace RaccoonRush.Core
             for (int i = 0; i < n; i++) { var item = Catalog.Find(r.Text()); if (item != null && worn.All(x => x.Slot != item.Slot)) worn.Add(item); }
             p.Outfit = worn.ToArray(); return p;
         }
-        /// <summary>Letters, digits and a few signs that the game's font can draw, on one line.</summary>
-        public static string Clean(string s) { s = new string((s ?? "").Where(c => c < 0x250 && (char.IsLetterOrDigit(c) || " -_.!?'".IndexOf(c) >= 0)).ToArray()).Trim(); return s.Length > LongestName ? s.Substring(0, LongestName).Trim() : s; }
+        /// <summary>Letters of the game's five languages, digits and a few signs: all that its font can draw, on one line.</summary>
+        static bool Drawable(char c) => c < 0x250 ? char.IsLetterOrDigit(c) || " -_.!?'".IndexOf(c) >= 0 : c >= 0x410 && c <= 0x44F || "ЁёЄєІіЇїҐґ".IndexOf(c) >= 0 || c >= 0x5D0 && c <= 0x5EA || c >= 0x621 && c <= 0x63A || c >= 0x641 && c <= 0x64A;
+        public static string Clean(string s) { s = new string((s ?? "").Where(Drawable).ToArray()).Trim(); return s.Length > LongestName ? s.Substring(0, LongestName).Trim() : s; }
     }
 
     /// <summary>Everything a phone needs to build the same match.</summary>

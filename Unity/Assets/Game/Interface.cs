@@ -1,6 +1,7 @@
 using System.Linq;
 using RaccoonRush.Core;
 using UnityEngine;
+using static RaccoonRush.Core.Words;
 
 namespace RaccoonRush.Game
 {
@@ -15,25 +16,26 @@ namespace RaccoonRush.Game
 
         void OnGUI()
         {
-            if (_text == null) { _text = new GUIStyle { font = Resources.Load<Font>("UI/Lilita"), alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Overflow }; _splat = MakeSplat(); _arrow = MakeArrow(); }
+            if (_text == null) { _text = new GUIStyle { font = Resources.Load<Font>("UI/RaccoonRush"), alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Overflow }; _splat = MakeSplat(); _arrow = MakeArrow(); }
             float cx = Screen.width / 2f;
             switch (_screen)
             {
-                case Screens.Menu: if (Insight.Ask) AskScreen(cx + 38 * U); else if (_gift) GiftScreen(cx + 38 * U); else MenuScreen(cx + 38 * U); break;
+                case Screens.Menu: if (Insight.Ask || _asking) AskScreen(cx + 38 * U); else if (_gift) GiftScreen(cx + 38 * U); else MenuScreen(cx + 38 * U); break;
                 case Screens.Raccoons: RaccoonScreen(cx + 38 * U); break;
                 case Screens.Settings: SettingsScreen(cx); break;
+                case Screens.Language: LanguageScreen(cx); break;
                 case Screens.Wardrobe: WardrobeScreen(cx + 35 * U); break;
                 case Screens.Countdown:
                     if (_photo) break; Hud(); float part = _count - Mathf.Floor(_count); Title(cx, 45, 24 * (0.85f + 0.35f * part * part), Mathf.CeilToInt(_count).ToString(), Color.white);
-                    if (_match.Twist != Twist.None) { Panel(Units(cx, 74, 92, 20), Fade(Ink, 0.82f), 5); Title(cx, 70.5f, 8, TwistNames[(int)_match.Twist], Gold); Label(cx, 79, 4, TwistHints[(int)_match.Twist], Color.white); }
+                    if (_match.Twist != Twist.None) { Panel(Units(cx, 74, 92, 20), Fade(Ink, 0.82f), 5); Title(cx, 70.5f, 8, T(TwistNames[(int)_match.Twist]), Gold, 1, 84); Label(cx, 79, 4, T(TwistHints[(int)_match.Twist]), Color.white, fit: 86); }
                     break;
                 case Screens.Playing: if (_photo) break; Hud(); Touch(); break;
                 case Screens.Results: if (_stats) StatsScreen(cx); else { StageCrowd(i => Names[i]); EmoteRow(cx - 47.8f * U, 90); Results(cx + 36 * U); } break;
                 case Screens.Friends: FriendsScreen(cx + 38 * U); break;
                 case Screens.Join: JoinScreen(cx); break;
-                case Screens.Lobby: StageCrowd(i => _stage.Count > 1 ? _party.Taken[i]?.Name ?? "" : ""); EmoteRow(cx - 47 * U, 90); LobbyScreen(cx + 36 * U); break;
+                case Screens.Lobby: StageCrowd(i => _stage.Count > 1 ? Called(_party.Taken[i]) : ""); EmoteRow(cx - 47 * U, 90); LobbyScreen(cx + 36 * U); break;
             }
-            if (_fps.ShowCounter) Label(Screen.safeArea.xMax - 12 * U, 5, 3.4f, _fps.Measured + " fps", new Color(0.6f, 1f, 0.6f));
+            if (_fps.ShowCounter) Label(Screen.safeArea.xMax - 12 * U, 5, 3.4f, T("{0} fps", _fps.Measured), new Color(0.6f, 1f, 0.6f));
         }
 
         void Begin() { NewMatch(); _screen = Screens.Countdown; _count = 3; Count(); }
@@ -42,42 +44,52 @@ namespace RaccoonRush.Game
 
         void MenuScreen(float bx)
         {
-            Title(bx - 21 * U, 12, 13, "RACCOON", Gold); Title(bx + 27 * U, 13.5f, 13, "RUSH", Orange); Label(bx, 24.5f, 3.6f, "Grab loot, bank it, don't wake the human.", Cream);
+            Title(bx - 21 * U, 12, 13, "RACCOON", Gold); Title(bx + 27 * U, 13.5f, 13, "RUSH", Orange); Label(bx, 24.5f, 3.6f, T("Grab loot, bank it, don't wake the human."), Cream, fit: 84);
             if (Press(bx, 37.5f, "PLAY", 76, 18, Orange, Icons.Loot(LootKind.Golden), 9)) { _daily = NoDaily; Begin(); }
             int todays = PlayerPrefs.GetInt(DailyKey(Today), 0); var wait = DailyHouse.UntilNext(System.DateTime.UtcNow);
             if (Press(bx - 19.5f * U, 55.5f, "FRIENDS", 37, 13.5f, Green, Icons.Face((_who + 1) % RaccoonModel.All.Length), 4.4f)) { _notice = ""; _screen = Screens.Friends; }
             if (Press(bx + 19.5f * U, 55.5f, "DAILY", 37, 13.5f, Blue, Icons.Human(false), 4.8f)) { _daily = Today; Begin(); }
-            Label(bx, 66.3f, 3.1f, (todays > 0 ? $"Today's best: {todays}.  " : "Daily house: the same for everyone.  ") + $"New one in {(int)wait.TotalHours}h {wait.Minutes}m", Cream);
+            Label(bx, 66.3f, 3.1f, (todays > 0 ? T("Today's best: {0}.", todays) : T("Daily house: the same for everyone.")) + "  " + T("New one in {0}h {1}m", (int)wait.TotalHours, wait.Minutes), Cream, fit: 84);
             if (Press(bx - 26.5f * U, 77.8f, "RACCOON", 25, 14, Purple, Icons.Face(_who), 3.4f, true)) _screen = Screens.Raccoons;
             if (Press(bx, 77.8f, "OUTFITS", 25, 14, Purple, Icons.Outfit(_who, Catalog.Find("crown")), 3.4f, true)) { _screen = Screens.Wardrobe; _page = 0; }
             if (Press(bx + 26.5f * U, 77.8f, "SETTINGS", 25, 14, Slate, null, 4)) _screen = Screens.Settings;
-            Chip(_best > 0 ? bx - 19 * U : bx, 93, $"{_wardrobe.Shinies}", Icons.Model("air_coin", 20, 5)); if (_best > 0) Chip(bx + 19 * U, 93, $"Best {_best}", Icons.Loot(LootKind.Golden));
+            Chip(_best > 0 ? bx - 19 * U : bx, 93, $"{_wardrobe.Shinies}", Icons.Model("air_coin", 20, 5)); if (_best > 0) Chip(bx + 19 * U, 93, T("Best {0}", _best), Icons.Loot(LootKind.Golden));
         }
 
         void SettingsScreen(float cx)
         {
-            Panel(Units(cx, 50, 152, 92), Fade(Ink, 0.90f), 7); Title(cx, 12, 8, "SETTINGS", Gold);
-            bool Switch(int n, string name, bool on) => Press(cx + (n - 1) * 47 * U, 28, name + (on ? ": on" : ": off"), 44, 13, on ? Green : Slate, null, 4.8f);
-            if (Switch(0, "Music", Sound.MusicOn)) Sound.ToggleMusic(); if (Switch(1, "Sounds", Sound.EffectsOn)) Sound.ToggleEffects(); if (Switch(2, "Vibration", Haptics.On)) Haptics.Toggle();
-            Label(cx, 41.5f, 4.6f, "Frame rate", Color.white); int[] options = _fps.Options.ToArray();
+            Panel(Units(cx, 50, 152, 92), Fade(Ink, 0.90f), 7); Title(cx, 12, 8, T("SETTINGS"), Gold);
+            bool Switch(int n, float y, string name, bool on) => Press(cx + Side * (n - 1) * 47 * U, y, T(name) + ": " + T(on ? "on" : "off"), 44, y > 60 ? 11.5f : 13, on ? Green : Slate, null, y > 60 ? 4.4f : 4.8f, id: name + (on ? ": on" : ": off"));
+            if (Switch(0, 28, "Music", Sound.MusicOn)) Sound.ToggleMusic(); if (Switch(1, 28, "Sounds", Sound.EffectsOn)) Sound.ToggleEffects(); if (Switch(2, 28, "Vibration", Haptics.On)) Haptics.Toggle();
+            Label(cx, 41.5f, 4.6f, T("Frame rate"), Color.white); int[] options = _fps.Options.ToArray();
             for (int n = 0; n < options.Length; n++)
-                if (Press(cx + (n - (options.Length - 1) / 2f) * 44 * U, 52, options[n] + " fps", 40, 13, _fps.Chosen == options[n] ? Green : Slate, null, 5.2f)) _fps.Choose(options[n]);
-            Label(cx, 63, 3.6f, FrameRate.Hint(_fps.Chosen), Cream);
-            if (Press(cx - 34 * U, 73, _fps.ShowCounter ? "FPS counter: on" : "FPS counter: off", 62, 11.5f, _fps.ShowCounter ? Green : Slate, null, 4.6f)) _fps.ToggleCounter();
-            if (Press(cx + 34 * U, 73, Insight.On ? "Share play data: on" : "Share play data: off", 62, 11.5f, Insight.On ? Green : Slate, null, 4.6f)) { Insight.Answer(!Insight.On); if (Insight.On) OpenSession(); else Mark(false); }
+                if (Press(cx + (n - (options.Length - 1) / 2f) * 44 * U, 52, T("{0} fps", options[n]), 40, 13, _fps.Chosen == options[n] ? Green : Slate, null, 5.2f, id: options[n] + " fps")) _fps.Choose(options[n]);
+            Label(cx, 63, 3.6f, T(FrameRate.Hint(_fps.Chosen)), Cream);
+            if (Switch(0, 73, "FPS counter", _fps.ShowCounter)) _fps.ToggleCounter();
+            if (Switch(1, 73, "Share play data", Insight.On)) { Insight.Answer(!Insight.On); if (Insight.On) OpenSession(); else Mark(false); }
+            if (Press(cx + Side * 47 * U, 73, T("Language") + ": " + Own[(int)Now], 44, 11.5f, Purple, null, 4.4f, id: "Language")) _screen = Screens.Language;
             if (Press(cx, 87.5f, "BACK", 40, 11.5f, Blue, null, 5.2f)) _screen = Screens.Menu;
+        }
+
+        /// <summary>Every language in its own words.</summary>
+        void LanguageScreen(float cx)
+        {
+            Panel(Units(cx, 50, 152, 92), Fade(Ink, 0.90f), 7); Title(cx, 12, 8, T("LANGUAGE"), Gold);
+            for (int i = 0; i < Own.Length; i++)
+                if (Press(cx + (i == 4 ? 0 : i % 2 == 0 ? -1 : 1) * 34 * U, 29 + i / 2 * 17, Own[i], 62, 13, i == (int)Now ? Green : Slate, null, 6, id: Codes[i]) && i != (int)Now) { Speak((Tongue)i); PlayerPrefs.SetString("language", Codes[i]); PlayerPrefs.Save(); Insight.Add("language", ("to", Codes[i])); }
+            if (Press(cx, 87.5f, "BACK", 40, 11.5f, Blue, null, 5.2f)) _screen = Screens.Settings;
         }
 
         void RaccoonScreen(float bx)
         {
-            Title(bx, 9, 7, "CHOOSE YOUR RACCOON", Gold);
+            Title(bx, 9, 7, T("CHOOSE YOUR RACCOON"), Gold, 1, 88);
             for (int i = 0; i < RaccoonModel.All.Length; i++)
             {
-                Color c = Art.Hex(RaccoonModel.Colors[i]); float x = bx + (i % 3 - 1) * 28 * U, y = 31 + i / 3 * 29; bool on = i == _who;
+                Color c = Art.Hex(RaccoonModel.Colors[i]); float x = bx + Side * (i % 3 - 1) * 28 * U, y = 31 + i / 3 * 29; bool on = i == _who;
                 if (on) Panel(Units(x, y + 0.4f, 28.4f, 29), Color.white, 5.6f);
-                if (Card(x, y, 25.5f, 26, on ? c : Color.Lerp(c, Ink, 0.38f), Icons.Face(i), RaccoonModel.Names[i], "", 4.6f) && !on) { _who = i; Insight.Add("raccoon", ("name", RaccoonModel.Names[i])); PlayerPrefs.SetInt("raccoon", i); PlayerPrefs.Save(); Dress(); Sound.Play("ui_pick"); Sound.Play("voice_happy", 0.9f, MatchSound.Tone[i], 0, -1, 0.12f); Haptics.Play(Buzz.Light); }
+                if (Card(x, y, 25.5f, 26, on ? c : Color.Lerp(c, Ink, 0.38f), Icons.Face(i), T(RaccoonModel.Names[i]), "", 4.6f) && !on) { _who = i; Insight.Add("raccoon", ("name", RaccoonModel.Names[i])); PlayerPrefs.SetInt("raccoon", i); PlayerPrefs.Save(); Dress(); Sound.Play("ui_pick"); Sound.Play("voice_happy", 0.9f, MatchSound.Tone[i], 0, -1, 0.12f); Haptics.Play(Buzz.Light); }
             }
-            Label(bx, 78, 3.8f, About[_who], Cream); if (Press(bx, 89.5f, "BACK", 40, 12, Blue, null, 5.5f)) _screen = Screens.Menu;
+            Label(bx, 78, 3.8f, T(Lines[_who]), Cream, fit: 88); if (Press(bx, 89.5f, "BACK", 40, 12, Blue, null, 5.5f)) _screen = Screens.Menu;
         }
 
         int Who => _party != null && _party.Seat >= 0 ? _party.Taken[_party.Seat].Raccoon : _who;   // in a room you may have got another one
@@ -85,15 +97,15 @@ namespace RaccoonRush.Game
 
         void WardrobeScreen(float cx)
         {
-            const int perPage = 6; int pages = (Catalog.All.Length + perPage - 1) / perPage; Title(cx - 14 * U, 8, 7.5f, "OUTFITS", Gold); Chip(cx + 27 * U, 8, $"{_wardrobe.Shinies}", Icons.Model("air_coin", 20, 5));
+            const int perPage = 6; int pages = (Catalog.All.Length + perPage - 1) / perPage; Title(cx - 14 * U, 8, 7.5f, T("OUTFITS"), Gold, 1, 58); Chip(cx + 27 * U, 8, $"{_wardrobe.Shinies}", Icons.Model("air_coin", 20, 5));
             for (int n = 0; n < perPage && _page * perPage + n < Catalog.All.Length; n++)
             {
-                Item i = Catalog.All[_page * perPage + n]; float x = cx + (n % 3 - 1) * 31 * U, y = 32 + n / 3 * 34; bool worn = _wardrobe.Worn(i.Slot) == i, owned = _wardrobe.Owns(i), can = _wardrobe.Shinies >= i.Price && i.Goal == Goal.None;
-                string state = worn ? "Wearing" : owned ? "Tap to wear" : i.Goal != Goal.None ? $"{GoalText(i.Goal)} {Mathf.Min(_wardrobe.Progress(i.Goal), i.GoalCount)}/{i.GoalCount}" : $"{i.Price} shinies";
-                if (Card(x, y, 29, 31.5f, worn ? Green : owned ? Blue : can ? Orange : Slate, Icons.Outfit(Who, i), i.Name, state, 3.1f)) { bool ok = owned ? _wardrobe.Toggle(i) : _wardrobe.Buy(i); Insight.Add("shop", ("item", i.Id), ("did", ok ? owned ? worn ? "off" : "wear" : "buy" : i.Goal != Goal.None ? "locked" : "too_dear"), ("price", i.Price), ("shinies", _wardrobe.Shinies)); Sound.Play(!ok ? "ui_no" : owned ? "ui_wear" : "ui_buy"); Haptics.Play(!ok ? Buzz.Medium : owned ? Buzz.Light : Buzz.Success); if (ok) { SaveWardrobe(); Dress(); if (_party != null) _party.Change(_party.Hosting ? Named(Mine(Who)) : Mine(Who)); } }
+                Item i = Catalog.All[_page * perPage + n]; float x = cx + Side * (n % 3 - 1) * 31 * U, y = 32 + n / 3 * 34; bool worn = _wardrobe.Worn(i.Slot) == i, owned = _wardrobe.Owns(i), can = _wardrobe.Shinies >= i.Price && i.Goal == Goal.None;
+                string state = worn ? T("Wearing") : owned ? T("Tap to wear") : i.Goal != Goal.None ? T(GoalText(i.Goal)) + $" {Mathf.Min(_wardrobe.Progress(i.Goal), i.GoalCount)}/{i.GoalCount}" : N("{0} shinies", i.Price);
+                if (Card(x, y, 29, 31.5f, worn ? Green : owned ? Blue : can ? Orange : Slate, Icons.Outfit(Who, i), T(i.Name), state, 3.1f)) { bool ok = owned ? _wardrobe.Toggle(i) : _wardrobe.Buy(i); Insight.Add("shop", ("item", i.Id), ("did", ok ? owned ? worn ? "off" : "wear" : "buy" : i.Goal != Goal.None ? "locked" : "too_dear"), ("price", i.Price), ("shinies", _wardrobe.Shinies)); Sound.Play(!ok ? "ui_no" : owned ? "ui_wear" : "ui_buy"); Haptics.Play(!ok ? Buzz.Medium : owned ? Buzz.Light : Buzz.Success); if (ok) { SaveWardrobe(); Dress(); if (_party != null) _party.Change(_party.Hosting ? Named(Mine(Who)) : Mine(Who)); } }
             }
             if (Press(cx - 27 * U, 91.5f, "BACK", 34, 11, Blue, null, 5)) { _screen = _party != null ? Screens.Lobby : Screens.Menu; _lined = 0; }
-            if (Press(cx + 27 * U, 91.5f, $"MORE  {_page + 1}/{pages}", 34, 11, Purple, null, 5)) _page = (_page + 1) % pages;
+            if (Press(cx + 27 * U, 91.5f, T("MORE  {0}/{1}", _page + 1, pages), 34, 11, Purple, null, 5, id: "MORE")) _page = (_page + 1) % pages;
         }
 
         static string GoalText(Goal g)
@@ -113,16 +125,16 @@ namespace RaccoonRush.Game
         void Results(float cx)
         {
             int[] rank = _match.Ranking(); int mine = System.Array.IndexOf(rank, Me), score = _match.Players[Me].Banked;   // the winner dances on the left
-            Title(cx, 10, 11, mine == 0 ? "YOU WIN!" : "You came " + new[] { "1st", "2nd", "3rd", "4th" }[mine], mine == 0 ? Gold : Color.white);
+            Title(cx, 10, 11, T(Places[mine]), mine == 0 ? Gold : Color.white, 1, 84);
             // Always name the nearest rival: that gap is the reason to play again.
-            string near = mine == 0 ? $"{score - _match.Players[rank[1]].Banked} ahead of {Names[rank[1]]}" : $"Only {_match.Players[rank[mine - 1]].Banked - score} behind {Names[rank[mine - 1]]}"; Label(cx, 20.5f, 4.2f, near + (_newBest ? "   New best!" : ""), Cream);
+            string near = mine == 0 ? T("{0} ahead of {1}", score - _match.Players[rank[1]].Banked, Names[rank[1]]) : T("Only {0} behind {1}", _match.Players[rank[mine - 1]].Banked - score, Names[rank[mine - 1]]); Label(cx, 20.5f, 4.2f, near + (_newBest ? "   " + T("New best!") : ""), Cream, fit: 84);
             for (int i = 0; i < 4; i++)
             {
                 int id = rank[i]; float y = 29.5f + 9 * i; Panel(Units(cx, y, 78, 8.3f), id == Me ? Fade(Color.white, 0.95f) : Fade(Ink, 0.80f), 4.3f); Color c = id == Me ? Ink : Color.white;
-                Badge(cx - 34.5f * U, y, 4.1f, _cast[id]); Label(cx - 27 * U, y, 4.8f, $"{i + 1}.  {Names[id]}", c, TextAnchor.MiddleLeft, id != Me); Label(cx + 35 * U, y, 5.2f, _match.Players[id].Banked.ToString(), id == Me ? Art.Hex("d9822b") : Gold, TextAnchor.MiddleRight, id != Me);
+                Badge(cx - Side * 34.5f * U, y, 4.1f, _cast[id]); Label(cx - Side * 27 * U, y, 4.8f, $"{i + 1}.  {Apart(Names[id])}", c, Lead, id != Me, 46); Label(cx + Side * 35 * U, y, 5.2f, _match.Players[id].Banked.ToString(), id == Me ? Art.Hex("d9822b") : Gold, Trail, id != Me);
             }
-            string award = Award(); Label(cx, 64.3f, Mathf.Min(3.5f, 150f / Mathf.Max(1, award.Length)), award, Cream); if (Press(cx, 71.5f, "WHO GOT WHO?", 52, 7.6f, Purple, null, 4.4f)) { _stats = true; _statsAt = Time.time; }
-            Label(cx, 79.3f, 3.8f, (_daily != NoDaily ? $"Best today: {PlayerPrefs.GetInt(DailyKey(_daily), 0)}   " : "") + $"+{_reward.Shinies} shinies" + (_reward.DailyBonus ? " (daily bonus!)" : "") + string.Concat(_reward.Unlocked.Select(i => $"   UNLOCKED: {i.Name}!")), Gold);
+            string award = Award(); Label(cx, 64.3f, 3.5f, award, Cream, fit: 82); if (Press(cx, 71.5f, "WHO GOT WHO?", 52, 7.6f, Purple, null, 4.4f)) { _stats = true; _statsAt = Time.time; }
+            Label(cx, 79.3f, 3.8f, (_daily != NoDaily ? T("Best today: {0}", PlayerPrefs.GetInt(DailyKey(_daily), 0)) + "   " : "") + N("+{0} shinies", _reward.Shinies) + (_reward.DailyBonus ? " " + T("(daily bonus!)") : "") + string.Concat(_reward.Unlocked.Select(i => "   " + T("UNLOCKED: {0}!", T(i.Name)))), Gold, fit: 84);
             if (Time.time - _resultsAt < 0.8f) return;   // stops an accidental tap
             if (_party != null) { ResultsOnline(cx); return; }
             if (Press(cx + 20 * U, 90, "ONE MORE", 48, 14, Orange, null, 6.5f)) Begin();
@@ -139,16 +151,16 @@ namespace RaccoonRush.Game
             // How close the human is to waking up.
             float w = 50, n = up ? 1 : Mathf.Clamp01(_match.Noise / _match.Rules.WakeAt), shake = n > 0.75f ? Mathf.Sin(Time.time * 45) * 0.35f * U : 0; Panel(Units(cx, 16, w, 5.4f), Fade(Ink, 0.80f), 2.7f);
             if (n > 0.03f) { var fill = Units(cx, 16, w - 1.4f, 4); fill.width = Mathf.Max(4 * U, fill.width * n); Round(fill, Color.Lerp(Color.Lerp(Green, Gold, n * 2), Red, n * 2 - 1), 2); Round(new Rect(fill.x + U, fill.y + 0.5f * U, fill.width - 2 * U, 1.1f * U), Fade(Color.white, 0.35f), 0.55f); }
-            Label(cx + 2 * U, 16, 3, up ? "RUN!" : "NOISE", Color.white); Icon(new Rect(cx - w / 2 * U - 5 * U + shake, 10.5f * U, 11 * U, 11 * U), Icons.Human(up));
+            Label(cx + 2 * U, 16, 3, T(up ? "RUN!" : "NOISE"), Color.white); Icon(new Rect(cx - w / 2 * U - 5 * U + shake, 10.5f * U, 11 * U, 11 * U), Icons.Human(up));
             int row = 0;
             foreach (int id in _match.Ranking())
             {
                 float y = _row[id] = 7 + 8.6f * row++, x = safe.xMin + 5 * U; var r = new Rect(x, (y - 3.6f) * U, 37 * U, 7.2f * U); Panel(r, Fade(id == Me ? Color.Lerp(Ink, Art.PlayerColors[id], 0.45f) : Ink, 0.78f), 3.6f);
-                Badge(x + 4 * U, y, 4, _cast[id]); Label(x + 9.5f * U, y, 3.7f, Names[id], Color.white, TextAnchor.MiddleLeft); Label(x + 34.5f * U, y, 4.4f, _match.Players[id].Banked.ToString(), Gold, TextAnchor.MiddleRight);
+                float At(float from) => x + (Rtl ? 37 - from : from) * U; Badge(At(4), y, 4, _cast[id]); Label(At(9.5f), y, 3.7f, Names[id], Color.white, Lead, true, 17); Label(At(34.5f), y, 4.4f, _match.Players[id].Banked.ToString(), Gold, Trail);
             }
-            News(); if (me.CarriedValue > 0) Chip(cx, 93, $"Carrying {me.CarriedValue}", Icons.Loot(me.Carried[me.Carried.Count - 1]));
-            if (_party is GuestParty g && g.Silence > 45) Title(cx, 42, 6, "Waiting for the host...", Gold);
-            if (_bannerLeft > 0) Title(cx, 31, 8.5f * (1 + 0.45f * Mathf.Exp(-_bannerAge * 14)), _banner, Color.white, Mathf.Clamp01(_bannerLeft * 5));
+            News(); if (me.CarriedValue > 0) Chip(cx, 93, T("Carrying {0}", me.CarriedValue), Icons.Loot(me.Carried[me.Carried.Count - 1]));
+            if (_party is GuestParty g && g.Silence > 45) Title(cx, 42, 6, T("Waiting for the host..."), Gold);
+            if (_bannerLeft > 0) Title(cx, 31, 8.5f * (1 + 0.45f * Mathf.Exp(-_bannerAge * 14)), _banner, Color.white, Mathf.Clamp01(_bannerLeft * 5), 150);
         }
 
         /// <summary>When the human is up but out of view, a red mark at the edge of the screen shows which way they are.</summary>
@@ -172,7 +184,7 @@ namespace RaccoonRush.Game
         {
             EmoteButton(); var me = _match.Players[Me]; float rest = Mathf.Clamp01(me.DashCooldown / _match.Rules.DashCooldown); bool usable = me.Held != Gadget.None || me.Carried.Count > 0; float r = Controls.ButtonRadius;
             Knob(Controls.DashCentre, r, Blue, rest, Icons.Model("air_dash", 0, 0), 0.95f); Knob(Controls.GadgetCentre, r, usable ? Orange : Slate, usable ? 0 : 1, me.Held != Gadget.None ? Icons.Gadget(me.Held) : me.Carried.Count > 0 ? Icons.Loot(me.Carried[me.Carried.Count - 1]) : null, 1.35f);
-            if (usable) { string name = GadgetNames[(int)me.Held]; float y = (Screen.height - Controls.GadgetCentre.y + r * 0.84f) / U; Panel(Units(Controls.GadgetCentre.x, y, 5 + name.Length * 1.5f, 4.4f), Fade(Ink, 0.88f), 2.2f); Label(Controls.GadgetCentre.x, y, 2.8f, name, Color.white); }
+            if (usable) { string name = T(GadgetNames[(int)me.Held]); float y = (Screen.height - Controls.GadgetCentre.y + r * 0.84f) / U; Panel(Units(Controls.GadgetCentre.x, y, 4.5f + Wide(name) * 2.8f, 4.4f), Fade(Ink, 0.88f), 2.2f); Label(Controls.GadgetCentre.x, y, 2.8f, name, Color.white); }
             if (!_controls.StickActive) return; Vector2 o = Flip(_controls.StickOrigin), to = Flip(_controls.StickOrigin + Vector2.ClampMagnitude(_controls.StickNow - _controls.StickOrigin, Controls.StickRadius));
             Circle(o, Controls.StickRadius, Fade(Ink, 0.30f)); Ring(o, Controls.StickRadius, Fade(Color.white, 0.45f), 0.7f * U); Circle(to + new Vector2(0, 0.8f * U), Controls.StickRadius * 0.48f, Fade(Ink, 0.45f)); Circle(to, Controls.StickRadius * 0.46f, Fade(Color.white, 0.92f));
         }
@@ -205,7 +217,7 @@ namespace RaccoonRush.Game
         /// <summary>A small dark pill with a picture and a number.</summary>
         void Chip(float x, float y, string s, Texture icon)
         {
-            float w = Mathf.Max(22, 13 + s.Length * 2.5f); Panel(Units(x, y, w, 8.4f), Fade(Ink, 0.82f), 4.2f); Icon(new Rect(x - (w / 2 + 1) * U, (y - 5.4f) * U, 10.8f * U, 10.8f * U), icon); Label(x + 3.6f * U, y, 4.4f, s, Gold);
+            float w = Mathf.Max(22, 14 + Wide(s) * 4.4f); Panel(Units(x, y, w, 8.4f), Fade(Ink, 0.82f), 4.2f); Icon(Units(x - Side * (w / 2 - 4.4f) * U, y, 10.8f, 10.8f), icon); Label(x + Side * 3.6f * U, y, 4.4f, s, Gold);
         }
 
         /// <summary>The raised face of something you can tap. Moves down while a finger is on it. Returns how far.</summary>
@@ -215,36 +227,65 @@ namespace RaccoonRush.Game
             Round(new Rect(r.x, r.y + lip, r.width, r.height), Color.Lerp(c, Ink, 0.45f), corner); var face = new Rect(r.x, r.y + down, r.width, r.height); Round(face, c, corner); Round(new Rect(r.x + 1.2f * U, r.y + down + 0.9f * U, r.width - 2.4f * U, r.height * 0.36f), Fade(Color.white, 0.16f), corner * 0.8f); return down;
         }
 
-        bool Press(float x, float y, string s, float width, float height, Color c, Texture icon, float size, bool above = false)
+        /// <summary>A button. s is what the code calls it and gets translated, unless there is an id: then s is ready to be drawn.</summary>
+        bool Press(float x, float y, string s, float width, float height, Color c, Texture icon, float size, bool above = false, string id = null)
         {
+            string text = id == null ? T(s) : s; id = id ?? s;
             var r = Units(x, y, width, height); float down = Raise(r, c, Mathf.Min(4.5f, height / 2)) / U;
-            if (icon == null) Label(x, y + down, size, s, Color.white);
-            else if (above) { float k = height * 1.0f; Icon(new Rect(x - k / 2 * U, r.y + (down - height * 0.20f) * U, k * U, k * U), icon); Label(x, y + down + height * 0.30f, size, s, Color.white); }
-            else { float k = height * 1.18f; Icon(new Rect(r.x + 1.5f * U, r.y + (down - height * 0.13f) * U, k * U, k * U), icon); Label(x + (width < 50 ? k * 0.5f + 0.4f : height * 0.42f) * U, y + down, size, s, Color.white); }
+            if (icon == null) Label(x, y + down, size, text, Color.white, fit: width - Mathf.Min(3, width * 0.14f));
+            else if (above) { float k = height * 1.0f; Icon(new Rect(x - k / 2 * U, r.y + (down - height * 0.20f) * U, k * U, k * U), icon); Label(x, y + down + height * 0.30f, size, text, Color.white, fit: width - 2); }
+            else { float k = height * 1.18f; float off = width < 50 ? k * 0.5f + 0.4f : height * 0.42f; Icon(new Rect(Rtl ? r.xMax - (1.5f + k) * U : r.x + 1.5f * U, r.y + (down - height * 0.13f) * U, k * U, k * U), icon); Label(x + Side * off * U, y + down, size, text, Color.white, fit: 2 * (width / 2 - off) - 1.4f); }
             if (!GUI.Button(r, GUIContent.none, GUIStyle.none)) return false;
-            Sound.Play(s == "BACK" || s == "MENU" || s == "LEAVE" || s == "CANCEL" ? "ui_back" : "ui_tap", 1, 1, 0, -1, 0, false); Haptics.Play(Buzz.Light); Tapped(s); return true;
+            Sound.Play(id == "BACK" || id == "MENU" || id == "LEAVE" || id == "CANCEL" ? "ui_back" : "ui_tap", 1, 1, 0, -1, 0, false); Haptics.Play(Buzz.Light); Tapped(id); return true;
         }
 
         bool Card(float x, float y, float width, float height, Color c, Texture icon, string name, string state, float size)
         {
             var r = Units(x, y, width, height); float down = Raise(r, c, 4.5f), pad = 1.3f * U, tall = r.height - (state == "" ? 7.6f : 10.6f) * U; Round(new Rect(r.x + pad, r.y + down + pad, r.width - pad * 2, tall), Fade(Ink, 0.34f), 3.4f);
             float k = Mathf.Min(r.width - pad * 2, tall); Icon(new Rect(x - k / 2, r.y + down + pad + (tall - k) / 2, k, k), icon); float under = (r.y + down + pad + tall) / U;
-            Label(x, under + (state == "" ? 3.2f : 2.7f), Mathf.Min(size, width / name.Length * 1.75f), name, Color.white); if (state != "") Label(x, under + 6.6f, Mathf.Min(2.7f, width / state.Length * 1.8f), state, Cream);
+            Label(x, under + (state == "" ? 3.2f : 2.7f), size, name, Color.white, fit: width - 2.4f); if (state != "") Label(x, under + 6.6f, 2.7f, state, Cream, fit: width - 2.4f);
             return GUI.Button(r, GUIContent.none, GUIStyle.none);
         }
 
-        void Write(Rect r, string s, Color c) { _text.normal.textColor = QualitySettings.activeColorSpace == ColorSpace.Linear ? new Color(c.gamma.r, c.gamma.g, c.gamma.b, c.a) : c; GUI.Label(r, s, _text); }   // text colours skip Unity's usual conversion
+        // ---- Text. Languages that run from right to left also mirror each row: its picture and first words are on the right. ----
 
-        void Label(float x, float y, float size, string s, Color c, TextAnchor at = TextAnchor.MiddleCenter, bool shadow = true)
+        static float Side => Rtl ? -1 : 1;
+        static TextAnchor Lead => Rtl ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft;
+        static TextAnchor Trail => Rtl ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight;
+        readonly System.Collections.Generic.Dictionary<string, string> _drawn = new System.Collections.Generic.Dictionary<string, string>(); readonly System.Collections.Generic.Dictionary<string, float> _wide = new System.Collections.Generic.Dictionary<string, float>(); int _measuredAt;
+
+        /// <summary>The language the phone is set to, or the one picked in Settings.</summary>
+        void StartWords()
         {
-            _text.fontSize = Mathf.Max(8, Mathf.RoundToInt(size * U)); _text.alignment = at; float w = 200 * U; var r = new Rect(at == TextAnchor.MiddleLeft ? x : at == TextAnchor.MiddleRight ? x - w : x - w / 2, (y - size) * U, w, size * 2 * U);
+            Read(Resources.Load<TextAsset>("Words").text); int saved = System.Array.IndexOf(Codes, PlayerPrefs.GetString("language", "")); if (saved >= 0) { Speak((Tongue)saved); return; }
+            switch (Application.systemLanguage) { case SystemLanguage.Hebrew: Speak(Tongue.Hebrew); break; case SystemLanguage.Russian: Speak(Tongue.Russian); break; case SystemLanguage.Spanish: Speak(Tongue.Spanish); break; case SystemLanguage.Arabic: Speak(Tongue.Arabic); break; default: Speak(Tongue.English); break; }
+        }
+
+        void Speak(Tongue t) { Now = t; _drawn.Clear(); _wide.Clear(); Names[Me] = T("You"); }
+
+        /// <summary>The characters in the order they are drawn.</summary>
+        string Drawn(string s) { if (!_drawn.TryGetValue(s, out var v)) { if (_drawn.Count > 1500) _drawn.Clear(); _drawn[s] = v = Script.Visual(s, Rtl); } return v; }
+
+        /// <summary>How wide a text is, in units, when its size is 1.</summary>
+        float Wide(string s)
+        {
+            int px = Mathf.Max(16, Mathf.RoundToInt(5 * U)); if (px != _measuredAt) { _measuredAt = px; _wide.Clear(); }
+            if (!_wide.TryGetValue(s, out float w)) { if (_wide.Count > 1500) _wide.Clear(); _text.fontSize = px; _wide[s] = w = _text.CalcSize(new GUIContent(Drawn(s))).x / px; } return w;
+        }
+
+        void Write(Rect r, string s, Color c) { _text.normal.textColor = QualitySettings.activeColorSpace == ColorSpace.Linear ? new Color(c.gamma.r, c.gamma.g, c.gamma.b, c.a) : c; GUI.Label(r, Drawn(s), _text); }   // text colours skip Unity's usual conversion
+
+        /// <summary>fit is the widest it may be. Longer texts get smaller.</summary>
+        void Label(float x, float y, float size, string s, Color c, TextAnchor at = TextAnchor.MiddleCenter, bool shadow = true, float fit = 0)
+        {
+            if (fit > 0) size = Mathf.Min(size, fit / Mathf.Max(0.01f, Wide(s))); _text.fontSize = Mathf.Max(8, Mathf.RoundToInt(size * U)); _text.alignment = at; float w = 200 * U; var r = new Rect(at == TextAnchor.MiddleLeft ? x : at == TextAnchor.MiddleRight ? x - w : x - w / 2, (y - size) * U, w, size * 2 * U);
             if (shadow) Write(new Rect(r.x, r.y + Mathf.Max(1, size * 0.09f * U), w, r.height), s, new Color(0.05f, 0.06f, 0.18f, 0.75f * c.a)); Write(r, s, c);
         }
 
         /// <summary>Big text with a thick dark outline.</summary>
-        void Title(float x, float y, float size, string s, Color c, float alpha = 1)
+        void Title(float x, float y, float size, string s, Color c, float alpha = 1, float fit = 0)
         {
-            _text.fontSize = Mathf.Max(8, Mathf.RoundToInt(size * U)); _text.alignment = TextAnchor.MiddleCenter; float w = 220 * U, e = size * 0.075f * U; var r = new Rect(x - w / 2, (y - size) * U, w, size * 2 * U); Color ink = Fade(Ink, alpha * alpha);
+            if (fit > 0) size = Mathf.Min(size, fit / Mathf.Max(0.01f, Wide(s))); _text.fontSize = Mathf.Max(8, Mathf.RoundToInt(size * U)); _text.alignment = TextAnchor.MiddleCenter; float w = 220 * U, e = size * 0.075f * U; var r = new Rect(x - w / 2, (y - size) * U, w, size * 2 * U); Color ink = Fade(Ink, alpha * alpha);
             for (int i = 0; i < 12; i++) { float a = i * Mathf.PI / 6; Write(new Rect(r.x + Mathf.Cos(a) * e, r.y + Mathf.Sin(a) * e + (Mathf.Sin(a) > 0.3f ? e * 0.9f : 0), w, r.height), s, ink); }
             Write(r, s, Fade(c, alpha));
         }

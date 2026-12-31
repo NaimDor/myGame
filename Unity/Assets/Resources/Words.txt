@@ -1,0 +1,1573 @@
+# What the game says in other languages. First the English text exactly as the code has it, then Hebrew, Russian, Spanish and Arabic.
+# {0} is the one who did it, {1} the one it happened to, {2} how much. A | stands between the forms for different numbers:
+#   Hebrew and Spanish 1|more or 1|2|more, Russian 1|2-4|5 and more, Arabic 1|2|3-10|11 and more.
+# House rules: never guess a player's gender (Hebrew: nouns, or "you" forms that are spelled the same for everyone; Russian: present tense),
+# and never bend a name. The human is the owner of the house in Hebrew, Russian and Arabic. No vowel marks in Arabic.
+
+# ---- Menu ----
+
+Grab loot, bank it, don't wake the human.
+he: גונבים שלל, זורקים לפח, ולא מעירים את בעל הבית.
+ru: Хватай добычу, тащи к бакам, не буди хозяина.
+es: Roba, guarda el botín y no despiertes al humano.
+ar: اسرق الغنائم وخبئها ولا توقظ صاحب البيت.
+
+PLAY
+he: משחקים!
+ru: ИГРАТЬ
+es: JUGAR
+ar: العب
+
+FRIENDS
+he: חברים
+ru: ДРУЗЬЯ
+es: AMIGOS
+ar: أصدقاء
+
+DAILY
+he: יומי
+ru: ДОМ ДНЯ
+es: DIARIA
+ar: يومي
+
+RACCOON
+he: דביבון
+ru: ЕНОТ
+es: MAPACHE
+ar: راكون
+
+OUTFITS
+he: תלבושות
+ru: НАРЯДЫ
+es: ROPA
+ar: أزياء
+
+SETTINGS
+he: הגדרות
+ru: НАСТРОЙКИ
+es: AJUSTES
+ar: الإعدادات
+
+BACK
+he: חזרה
+ru: НАЗАД
+es: ATRÁS
+ar: رجوع
+
+Today's best: {0}.
+he: השיא היום: {0}.
+ru: Рекорд дня: {0}.
+es: Récord de hoy: {0}.
+ar: أفضل نتيجة اليوم: {0}.
+
+Daily house: the same for everyone.
+he: הבית היומי: אותו בית לכולם.
+ru: Дом дня: один на всех.
+es: Casa diaria: igual para todos.
+ar: منزل اليوم: نفسه للجميع.
+
+New one in {0}h {1}m
+he: בית חדש בעוד {0} שע' {1} דק'
+ru: Новый через {0} ч {1} мин
+es: Nueva en {0} h {1} min
+ar: منزل جديد بعد {0} س {1} د
+
+Best {0}
+he: שיא {0}
+ru: Рекорд {0}
+es: Récord {0}
+ar: الأفضل {0}
+
+# ---- Settings ----
+
+Music
+he: מוזיקה
+ru: Музыка
+es: Música
+ar: الموسيقى
+
+Sounds
+he: צלילים
+ru: Звуки
+es: Sonidos
+ar: الأصوات
+
+Vibration
+he: רטט
+ru: Вибрация
+es: Vibración
+ar: الاهتزاز
+
+on
+he: כן
+ru: вкл
+es: sí
+ar: تشغيل
+
+off
+he: לא
+ru: выкл
+es: no
+ar: إيقاف
+
+Frame rate
+he: קצב תמונות
+ru: Частота кадров
+es: Fotogramas por segundo
+ar: معدل الإطارات
+
+{0} fps
+he: {0} fps
+ru: {0} fps
+es: {0} fps
+ar: {0} fps
+
+Saves battery
+he: חוסך סוללה
+ru: Бережёт батарею
+es: Ahorra batería
+ar: يوفر البطارية
+
+Recommended
+he: מומלץ
+ru: Рекомендуем
+es: Recomendado
+ar: موصى به
+
+Smoothest, uses more battery
+he: הכי חלק, צורך יותר סוללה
+ru: Плавнее всего, но тратит батарею
+es: Lo más fluido, gasta más batería
+ar: الأكثر سلاسة ويستهلك بطارية أكثر
+
+FPS counter
+he: מונה FPS
+ru: Счётчик FPS
+es: Contador de FPS
+ar: عداد FPS
+
+Share play data
+he: שיתוף נתוני משחק
+ru: Данные об игре
+es: Compartir datos
+ar: مشاركة بيانات اللعب
+
+Language
+he: שפה
+ru: Язык
+es: Idioma
+ar: اللغة
+
+LANGUAGE
+he: שפה
+ru: ЯЗЫК
+es: IDIOMA
+ar: اللغة
+
+# ---- Raccoons ----
+
+CHOOSE YOUR RACCOON
+he: בחירת דביבון
+ru: ВЫБЕРИ ЕНОТА
+es: ELIGE TU MAPACHE
+ar: اختر الراكون
+
+Pip
+he: פיפ
+ru: Пип
+es: Pip
+ar: بيب
+
+Button
+he: באטון
+ru: Баттон
+es: Button
+ar: باتون
+
+Slick
+he: סליק
+ru: Слик
+es: Slick
+ar: سليك
+
+Scrap
+he: סקראפ
+ru: Скрап
+es: Scrap
+ar: سكراب
+
+Mochi
+he: מוצ'י
+ru: Мочи
+es: Mochi
+ar: موتشي
+
+Luna
+he: לונה
+ru: Луна
+es: Luna
+ar: لونا
+
+The planner. Always has a bag ready.
+he: המוח של החבורה. תמיד עם תיק מוכן.
+ru: Мозг банды. Мешок всегда наготове.
+es: El cerebro. Siempre con la bolsa lista.
+ar: العقل المدبر. الكيس جاهز دائما.
+
+Small, fast, looks innocent.
+he: קטן, מהיר, ונראה תמים.
+ru: Маленький, быстрый, невинный на вид.
+es: Pequeño, rápido y con cara de inocente.
+ar: صغير وسريع ويبدو بريئا.
+
+Has never once been caught. So Slick says.
+he: אף פעם לא נתפס. ככה סליק מספר.
+ru: Ни разу не попадался. Так говорит сам Слик.
+es: Jamás lo han atrapado. O eso dice Slick.
+ar: لم يمسك به أحد قط. هكذا يقول سليك.
+
+Lost half an ear to a toaster. Won.
+he: הפסיד חצי אוזן לטוסטר. וניצח.
+ru: Потерял пол-уха в бою с тостером. Победил.
+es: Perdió media oreja contra una tostadora. Ganó.
+ar: خسر نصف أذنه أمام محمصة خبز. وانتصر.
+
+Came for the cake. Stayed for the cake.
+he: הגיע בשביל העוגה. נשאר בשביל העוגה.
+ru: Пришёл за тортом. Остался ради торта.
+es: Vino por el pastel. Se quedó por el pastel.
+ar: جاء من أجل الكعكة. وبقي من أجل الكعكة.
+
+Steals only what sparkles.
+he: רק מה שנוצץ שווה גניבה.
+ru: Крадёт только то, что блестит.
+es: Solo roba lo que brilla.
+ar: لا يسرق إلا ما يلمع.
+
+# ---- Outfits ----
+
+Wearing
+he: עליך עכשיו
+ru: Надето
+es: Puesto
+ar: ترتديه الآن
+
+Tap to wear
+he: נגיעה כדי ללבוש
+ru: Нажми, чтобы надеть
+es: Toca para ponerlo
+ar: المس لترتديه
+
+{0} shinies
+he: נצנץ אחד|{0} נצנצים
+ru: {0} блестяшка|{0} блестяшки|{0} блестяшек
+es: {0} brillo|{0} brillos
+ar: لمعة واحدة|لمعتان|{0} لمعات|{0} لمعة
+
++{0} shinies
+he: +{0} נצנצים
+ru: +{0} блестяшка|+{0} блестяшки|+{0} блестяшек
+es: +{0} brillos
+ar: +{0} لمعة|+{0} لمعة|+{0} لمعات|+{0} لمعة
+
+MORE  {0}/{1}
+he: עוד  {0}/{1}
+ru: ЕЩЁ  {0}/{1}
+es: MÁS  {0}/{1}
+ar: المزيد  {0}/{1}
+
+Play matches
+he: משחקים
+ru: Сыграть матчи
+es: Partidas jugadas
+ar: مباريات
+
+Win matches
+he: ניצחונות
+ru: Победы
+es: Victorias
+ar: انتصارات
+
+Trip the human
+he: בעל הבית נפל בגללך
+ru: Уронить хозяина
+es: Humano al suelo
+ar: أوقع صاحب البيت
+
+Bank golden cans
+he: פחי זהב
+ru: Золотые баки
+es: Cubos dorados
+ar: سلال ذهبية
+
+Hit your own trap
+he: נפילה במלכודת שלך
+ru: Своя ловушка
+es: Cae en tu propia trampa
+ar: قع في فخك
+
+Tackle rivals
+he: תיקולים
+ru: Сбить соперников
+es: Derriba rivales
+ar: أسقط الخصوم
+
+Daily houses
+he: בתים יומיים
+ru: Дома дня
+es: Casas diarias
+ar: منازل يومية
+
+Propeller cap
+he: כובע פרופלור
+ru: Кепка с пропеллером
+es: Gorra con hélice
+ar: قبعة بمروحة
+
+Chef hat
+he: כובע שף
+ru: Колпак шефа
+es: Gorro de chef
+ar: قبعة طباخ
+
+Wizard hat
+he: כובע קוסם
+ru: Шляпа волшебника
+es: Sombrero de mago
+ar: قبعة ساحر
+
+Crown
+he: כתר
+ru: Корона
+es: Corona
+ar: تاج
+
+Sunglasses
+he: משקפי שמש
+ru: Тёмные очки
+es: Gafas de sol
+ar: نظارة شمسية
+
+Monocle
+he: מונוקל
+ru: Монокль
+es: Monóculo
+ar: نظارة أحادية
+
+Long scarf
+he: צעיף ארוך
+ru: Длинный шарф
+es: Bufanda larga
+ar: وشاح طويل
+
+Cat bell
+he: פעמון חתול
+ru: Кошачий бубенчик
+es: Cascabel de gato
+ar: جرس قطة
+
+Gold chain
+he: שרשרת זהב
+ru: Золотая цепь
+es: Cadena de oro
+ar: سلسلة ذهبية
+
+Balloon
+he: בלון
+ru: Шарик
+es: Globo
+ar: بالون
+
+Hero cape
+he: גלימת גיבור
+ru: Плащ героя
+es: Capa de héroe
+ar: عباءة بطل
+
+Tail ribbon
+he: סרט לזנב
+ru: Бантик на хвост
+es: Lazo para la cola
+ar: شريط للذيل
+
+Just Married cans
+he: פחיות של חתונה
+ru: Свадебные банки
+es: Latas de recién casados
+ar: علب العرس
+
+The human's nightcap
+he: כובע השינה של בעל הבית
+ru: Ночной колпак хозяина
+es: Gorro de dormir del humano
+ar: طاقية نوم صاحب البيت
+
+Banana hat
+he: כובע בננה
+ru: Банановая шляпа
+es: Sombrero de plátano
+ar: قبعة موزة
+
+Champion medal
+he: מדליית אליפות
+ru: Медаль чемпиона
+es: Medalla de campeón
+ar: ميدالية البطل
+
+Golden cape
+he: גלימת זהב
+ru: Золотой плащ
+es: Capa dorada
+ar: عباءة ذهبية
+
+Brawler's bandana
+he: בנדנת קרב
+ru: Бандана драчуна
+es: Bandana de pelea
+ar: عصابة المشاغب
+
+Moon lantern
+he: פנס ירח
+ru: Лунный фонарик
+es: Farol de luna
+ar: فانوس القمر
+
+# ---- Before and during a match ----
+
+You
+he: אני
+ru: Ты
+es: Tú
+ar: أنت
+
+POWER CUT
+he: הפסקת חשמל
+ru: СВЕТА НЕТ
+es: APAGÓN
+ar: انقطاع الكهرباء
+
+SLIPPERY FLOORS
+he: רצפה חלקה
+ru: СКОЛЬЗКИЙ ПОЛ
+es: SUELO RESBALADIZO
+ar: أرضية زلقة
+
+GUARD DOG
+he: כלב שמירה
+ru: СТОРОЖЕВОЙ ПЁС
+es: PERRO GUARDIÁN
+ar: كلب حراسة
+
+You can only see what's near you
+he: רואים רק מה שקרוב
+ru: Видно только то, что рядом
+es: Solo ves lo que tienes cerca
+ar: لا ترى إلا ما هو قريب منك
+
+Someone waxed the house
+he: מישהו עשה פוליש לכל הבית
+ru: Кто-то натёр полы воском
+es: Alguien ha encerado toda la casa
+ar: أحدهم لمع أرضية البيت
+
+Loot in the garden makes him chase you
+he: שלל בגינה? הכלב רודף אחריך
+ru: С добычей в саду он погонится за тобой
+es: Si llevas botín por el jardín, te persigue
+ar: يطاردك إن حملت غنيمة في الحديقة
+
+GRAB THE LOOT!
+he: לתפוס את השלל!
+ru: ХВАТАЙ ДОБЫЧУ!
+es: ¡A POR EL BOTÍN!
+ar: اخطف الغنائم!
+
+YOU WOKE THE HUMAN!
+he: הערת את בעל הבית!
+ru: ТЫ БУДИШЬ ХОЗЯИНА!
+es: ¡DESPERTASTE AL HUMANO!
+ar: أيقظت صاحب البيت!
+
+{0} WOKE THE HUMAN!
+he: בעל הבית התעורר בגלל {0}!
+ru: {0} БУДИТ ХОЗЯИНА!
+es: ¡{0} DESPERTÓ AL HUMANO!
+ar: {0} أيقظ صاحب البيت!
+
+Back to sleep... shhh
+he: חזר לישון... ששש
+ru: Снова спит... тссс
+es: Se durmió otra vez... shhh
+ar: عاد إلى النوم... هس
+
+GOLDEN TRASH CAN BY THE BED!
+he: פח זהב ליד המיטה!
+ru: ЗОЛОТОЙ БАК У КРОВАТИ!
+es: ¡CUBO DORADO JUNTO A LA CAMA!
+ar: سلة ذهبية بجانب السرير!
+
+CAUGHT!  -{0}
+he: נתפסת!  -{0}
+ru: ПОЙМАЛИ!  -{0}
+es: ¡TE ATRAPÓ!  -{0}
+ar: أمسك بك!  -{0}
+
+{0} got you!
+he: חטפת מ-{0}!
+ru: {0} бьёт тебя!
+es: ¡{0} te dio!
+ar: أصابك {0}!
+
+{0} splatted you!
+he: חטפת עגבנייה מ-{0}!
+ru: Помидор от {0}!
+es: ¡Tomatazo de {0}!
+ar: لطخك {0}!
+
+WOOF! Run!
+he: הב! לברוח!
+ru: ГАВ! Беги!
+es: ¡GUAU! ¡Corre!
+ar: هاو! اهرب!
+
+The dog got you!
+he: הכלב תפס אותך!
+ru: Пёс поймал тебя!
+es: ¡Te pilló el perro!
+ar: أمسك بك الكلب!
+
+Your own trap!
+he: המלכודת של עצמך!
+ru: Твоя же ловушка!
+es: ¡Tu propia trampa!
+ar: فخك أنت!
+
+{0}'s trap!
+he: מלכודת של {0}!
+ru: Ловушка! Это {0}!
+es: ¡Trampa de {0}!
+ar: فخ {0}!
+
+{0} hit your trap!
+he: המלכודת שלך תפסה את {0}!
+ru: {0} в твоей ловушке!
+es: ¡{0} cayó en tu trampa!
+ar: {0} وقع في فخك!
+
+NOISE
+he: רעש
+ru: ШУМ
+es: RUIDO
+ar: ضجيج
+
+RUN!
+he: לברוח!
+ru: БЕГИ!
+es: ¡CORRE!
+ar: اهرب!
+
+Carrying {0}
+he: בידיים {0}
+ru: В лапах {0}
+es: Llevas {0}
+ar: تحمل {0}
+
+Waiting for the host...
+he: מחכים למארח...
+ru: Ждём хозяина комнаты...
+es: Esperando al anfitrión...
+ar: في انتظار المضيف...
+
+Throw loot
+he: זריקת שלל
+ru: Бросить добычу
+es: Lanzar botín
+ar: ارم غنيمة
+
+Pillow
+he: כרית
+ru: Подушка
+es: Almohada
+ar: وسادة
+
+Squeaky toy
+he: צעצוע מצפצף
+ru: Пищалка
+es: Juguete chillón
+ar: لعبة تصفر
+
+Banana
+he: בננה
+ru: Банан
+es: Plátano
+ar: موزة
+
+Pots
+he: סירים
+ru: Кастрюли
+es: Ollas
+ar: قدور
+
+Tomato
+he: עגבנייה
+ru: Помидор
+es: Tomate
+ar: طماطم
+
+Stinky sock
+he: גרב מסריח
+ru: Вонючий носок
+es: Calcetín apestoso
+ar: جورب نتن
+
+Glue
+he: דבק
+ru: Клей
+es: Pegamento
+ar: غراء
+
+Fake loot
+he: שלל מזויף
+ru: Фальшивка
+es: Botín falso
+ar: غنيمة مزيفة
+
+# ---- Emotes. Short, they are on small buttons ----
+
+HA HA!
+he: חה חה!
+ru: ХА-ХА!
+es: ¡JA, JA!
+ar: ها ها!
+
+NOOO!
+he: לאאא!
+ru: НЕЕЕТ!
+es: ¡NOOO!
+ar: لاااا!
+
+MINE!
+he: שלי!
+ru: МОЁ!
+es: ¡MÍO!
+ar: هذا لي!
+
+OOPS!
+he: אופס!
+ru: УПС!
+es: ¡UPS!
+ar: أوبس!
+
+HI!
+he: היי!
+ru: ЭЙ!
+es: ¡HOLA!
+ar: مرحبا!
+
+GG!
+he: אחלה!
+ru: КРУТО!
+es: ¡BIEN!
+ar: أحسنت!
+
+# ---- News during a match ----
+
+You tackled {1}
+he: הפלת את {1}
+ru: Ты сбиваешь енота {1}
+es: Derribaste a {1}
+ar: أسقطت {1}
+
+{0} tackled you
+he: חטפת תיקול מ-{0}
+ru: {0} сбивает тебя
+es: {0} te derribó
+ar: أسقطك {0}
+
+{0} tackled {1}
+he: תיקול של {0} על {1}
+ru: {0} сбивает енота {1}
+es: {0} derribó a {1}
+ar: {0} أسقط {1}
+
+You floored {1} with a pillow
+he: השכבת את {1} עם כרית
+ru: Ты бьёшь подушкой енота {1}
+es: Tumbaste a {1} de un almohadazo
+ar: أوقعت {1} بوسادة
+
+{0} floored you with a pillow
+he: חטפת כרית מ-{0}
+ru: {0} бьёт тебя подушкой
+es: {0} te tumbó de un almohadazo
+ar: أوقعك {0} بوسادة
+
+{0} floored {1} with a pillow
+he: כרית של {0} על {1}
+ru: {0} бьёт подушкой енота {1}
+es: {0} tumbó a {1} de un almohadazo
+ar: {0} أوقع {1} بوسادة
+
+You threw loot at {1}
+he: זרקת שלל על {1}
+ru: Ты бросаешь добычу в енота {1}
+es: Le lanzaste botín a {1}
+ar: رميت {1} بغنيمة
+
+{0} threw loot at you
+he: חטפת שלל בראש מ-{0}
+ru: {0} бросает в тебя добычу
+es: {0} te lanzó botín
+ar: رماك {0} بغنيمة
+
+{0} threw loot at {1}
+he: שלל של {0} על הראש של {1}
+ru: {0} бросает добычу в енота {1}
+es: {0} le lanzó botín a {1}
+ar: {0} رمى {1} بغنيمة
+
+You splatted {1}
+he: מרחת עגבנייה על {1}
+ru: Ты бросаешь помидор в енота {1}
+es: Le diste un tomatazo a {1}
+ar: لطخت {1} بالطماطم
+
+{0} splatted you
+he: חטפת עגבנייה מ-{0}
+ru: {0} бросает в тебя помидор
+es: {0} te dio un tomatazo
+ar: لطخك {0} بالطماطم
+
+{0} splatted {1}
+he: עגבנייה של {0} על {1}
+ru: {0} бросает помидор в енота {1}
+es: {0} le dio un tomatazo a {1}
+ar: {0} لطخ {1} بالطماطم
+
+You slipped on your own banana
+he: החלקת על הבננה של עצמך
+ru: Ты скользишь на своём банане
+es: Resbalaste con tu propio plátano
+ar: انزلقت على موزتك
+
+You slipped on {1}'s banana
+he: החלקת על הבננה של {1}
+ru: Ты скользишь на банане енота {1}
+es: Resbalaste con el plátano de {1}
+ar: انزلقت على موزة {1}
+
+{0} slipped on your banana
+he: הבננה שלך הפילה את {0}
+ru: {0} скользит на твоём банане
+es: {0} resbaló con tu plátano
+ar: {0} انزلق على موزتك
+
+{0} slipped on their own banana
+he: {0}: החלקה על בננה עצמית
+ru: {0} скользит на своём банане
+es: {0} resbaló con su propio plátano
+ar: {0} انزلق على موزته
+
+{0} slipped on {1}'s banana
+he: הבננה של {1} הפילה את {0}
+ru: {0} скользит на банане енота {1}
+es: {0} resbaló con el plátano de {1}
+ar: {0} انزلق على موزة {1}
+
+You ran into your own pots
+he: נכנסת בסירים של עצמך
+ru: Ты влетаешь в свои кастрюли
+es: Chocaste con tus propias ollas
+ar: اصطدمت بقدورك
+
+You ran into {1}'s pots
+he: נכנסת בסירים של {1}
+ru: Ты влетаешь в кастрюли енота {1}
+es: Chocaste con las ollas de {1}
+ar: اصطدمت بقدور {1}
+
+{0} ran into your pots
+he: הסירים שלך הפילו את {0}
+ru: {0} влетает в твои кастрюли
+es: {0} chocó con tus ollas
+ar: {0} اصطدم بقدورك
+
+{0} ran into their own pots
+he: {0}: התנגשות בסירים עצמיים
+ru: {0} влетает в свои кастрюли
+es: {0} chocó con sus propias ollas
+ar: {0} اصطدم بقدوره
+
+{0} ran into {1}'s pots
+he: הסירים של {1} הפילו את {0}
+ru: {0} влетает в кастрюли енота {1}
+es: {0} chocó con las ollas de {1}
+ar: {0} اصطدم بقدور {1}
+
+You got stuck in your own glue
+he: נדבקת לדבק של עצמך
+ru: Ты влипаешь в свой клей
+es: Te pegaste en tu propio pegamento
+ar: علقت في غرائك
+
+You got stuck in {1}'s glue
+he: נדבקת לדבק של {1}
+ru: Ты влипаешь в клей енота {1}
+es: Te pegaste en el pegamento de {1}
+ar: علقت في غراء {1}
+
+{0} got stuck in your glue
+he: הדבק שלך תפס את {0}
+ru: {0} влипает в твой клей
+es: {0} se pegó en tu pegamento
+ar: {0} علق في غرائك
+
+{0} got stuck in their own glue
+he: {0}: הידבקות עצמית
+ru: {0} влипает в свой клей
+es: {0} se pegó en su propio pegamento
+ar: {0} علق في غرائه
+
+{0} got stuck in {1}'s glue
+he: הדבק של {1} תפס את {0}
+ru: {0} влипает в клей енота {1}
+es: {0} se pegó en el pegamento de {1}
+ar: {0} علق في غراء {1}
+
+You fell for your own fake loot
+he: נפלת בשלל המזויף של עצמך
+ru: Ты клюёшь на свою фальшивку
+es: Picaste con tu propio botín falso
+ar: خدعتك غنيمتك المزيفة
+
+You fell for {1}'s fake loot
+he: נפלת בשלל המזויף של {1}
+ru: Ты клюёшь на фальшивку енота {1}
+es: Picaste con el botín falso de {1}
+ar: خدعتك غنيمة {1} المزيفة
+
+{0} fell for your fake loot
+he: השלל המזויף שלך עבד על {0}
+ru: {0} клюёт на твою фальшивку
+es: {0} picó con tu botín falso
+ar: غنيمتك المزيفة خدعت {0}
+
+{0} fell for their own fake loot
+he: {0}: נפילה בשלל מזויף עצמי
+ru: {0} клюёт на свою фальшивку
+es: {0} picó con su propio botín falso
+ar: {0} خدعته غنيمته المزيفة
+
+{0} fell for {1}'s fake loot
+he: השלל המזויף של {1} עבד על {0}
+ru: {0} клюёт на фальшивку енота {1}
+es: {0} picó con el botín falso de {1}
+ar: غنيمة {1} المزيفة خدعت {0}
+
+The human caught you
+he: בעל הבית תפס אותך
+ru: Хозяин ловит тебя
+es: El humano te atrapó
+ar: أمسك بك صاحب البيت
+
+The human caught {0}
+he: בעל הבית תפס את {0}
+ru: Хозяин ловит енота {0}
+es: El humano atrapó a {0}
+ar: صاحب البيت أمسك {0}
+
+The dog bit you
+he: הכלב נשך אותך
+ru: Пёс кусает тебя
+es: El perro te mordió
+ar: عضك الكلب
+
+The dog bit {0}
+he: הכלב נשך את {0}
+ru: Пёс кусает енота {0}
+es: El perro mordió a {0}
+ar: الكلب عض {0}
+
+You woke the human!
+he: הערת את בעל הבית!
+ru: Ты будишь хозяина!
+es: ¡Despertaste al humano!
+ar: أيقظت صاحب البيت!
+
+{0} woke the human!
+he: בעל הבית התעורר בגלל {0}!
+ru: {0} будит хозяина!
+es: ¡{0} despertó al humano!
+ar: {0} أيقظ صاحب البيت!
+
+You tripped the human!
+he: הפלת את בעל הבית!
+ru: Ты роняешь хозяина!
+es: ¡Hiciste tropezar al humano!
+ar: أوقعت صاحب البيت!
+
+{0} tripped the human!
+he: בעל הבית נפל בגלל {0}!
+ru: {0} роняет хозяина!
+es: ¡{0} hizo tropezar al humano!
+ar: {0} أوقع صاحب البيت!
+
+You banked {2}!
+he: זרקת לפח {2}!
+ru: Ты сдаёшь {2}!
+es: ¡Guardaste {2}!
+ar: خبأت {2}!
+
+{0} banked {2}!
+he: {0}: עוד {2} בפח!
+ru: {0} сдаёт {2}!
+es: ¡{0} guardó {2}!
+ar: {0} خبأ {2}!
+
+# ---- Results ----
+
+YOU WIN!
+he: ניצחון!
+ru: ПОБЕДА!
+es: ¡VICTORIA!
+ar: لقد فزت!
+
+You came 2nd
+he: מקום 2
+ru: 2-е место
+es: 2.º puesto
+ar: المركز 2
+
+You came 3rd
+he: מקום 3
+ru: 3-е место
+es: 3.er puesto
+ar: المركز 3
+
+You came 4th
+he: מקום 4
+ru: 4-е место
+es: 4.º puesto
+ar: المركز 4
+
+{0} ahead of {1}
+he: יתרון של {0} על {1}
+ru: Отрыв {0}, следом {1}
+es: {0} más que {1}
+ar: الفارق عن {1}: {0}
+
+Only {0} behind {1}
+he: רק {0} מתחת ל-{1}
+ru: {1} впереди всего на {0}
+es: Solo {0} menos que {1}
+ar: خلف {1} بفارق {0} فقط
+
+New best!
+he: שיא חדש!
+ru: Новый рекорд!
+es: ¡Nuevo récord!
+ar: رقم قياسي جديد!
+
+Best today: {0}
+he: השיא היום: {0}
+ru: Рекорд дня: {0}
+es: Récord de hoy: {0}
+ar: أفضل نتيجة اليوم: {0}
+
+(daily bonus!)
+he: (בונוס יומי!)
+ru: (бонус дня!)
+es: (¡bono diario!)
+ar: (مكافأة يومية!)
+
+UNLOCKED: {0}!
+he: נפתח: {0}!
+ru: ОТКРЫТО: {0}!
+es: DESBLOQUEADO: ¡{0}!
+ar: فتحت: {0}!
+
+ONE MORE
+he: עוד אחד!
+ru: ЕЩЁ РАЗ
+es: OTRA MÁS
+ar: مرة أخرى
+
+MENU
+he: תפריט
+ru: МЕНЮ
+es: MENÚ
+ar: القائمة
+
+WHO GOT WHO?
+he: מי הפיל את מי?
+ru: КТО КОГО?
+es: ¿QUIÉN A QUIÉN?
+ar: من أوقع بمن؟
+
+WHO GOT WHO
+he: מי הפיל את מי
+ru: КТО КОГО
+es: QUIÉN A QUIÉN
+ar: من أوقع بمن
+
+Tackles, throws and traps. Read it from left to right.
+he: תיקולים, זריקות ומלכודות. לקרוא מימין לשמאל.
+ru: Толчки, броски и ловушки. Читай слева направо.
+es: Derribos, lanzamientos y trampas. Se lee de izquierda a derecha.
+ar: عرقلات ورميات وفخاخ. اقرأها من اليمين إلى اليسار.
+
+got
+he: על
+ru: кого
+es: a
+ar: ضد
+
+Nobody laid a paw on you.
+he: אף אחד לא נגע בך.
+ru: Тебя никто и лапой не тронул.
+es: Nadie te puso una pata encima.
+ar: لم يلمسك أحد.
+
+Your nemesis: {0}
+he: האויב המושבע: {0}
+ru: Твой злейший враг: {0}
+es: Tu peor enemigo: {0}
+ar: عدوك اللدود: {0}
+
+AWARDS
+he: פרסים
+ru: НАГРАДЫ
+es: PREMIOS
+ar: الجوائز
+
+once|twice|{0} times
+he: פעם אחת|פעמיים|{0} פעמים
+ru: {0} раз|{0} раза|{0} раз
+es: una vez|{0} veces
+ar: مرة واحدة|مرتين|{0} مرات|{0} مرة
+
+BIGGEST GRUDGE
+he: חשבון אישי
+ru: ЛИЧНЫЕ СЧЁТЫ
+es: ASUNTO PERSONAL
+ar: ثأر شخصي
+
+You got {1} {2}
+he: {1} על הרצפה בגללך {2}
+ru: Ты бьёшь енота {1} {2}
+es: Le diste a {1} {2}
+ar: أصبت {1} {2}
+
+{0} got you {2}
+he: חטפת מ-{0} {2}
+ru: {0} бьёт тебя {2}
+es: {0} te dio {2}
+ar: أصابك {0} {2}
+
+{0} got {1} {2}
+he: {0} על {1}: {2}, בלי רחמים
+ru: {0} бьёт енота {1} {2}
+es: {0} le dio a {1} {2}
+ar: {0} أصاب {1} {2}
+
+OWN WORST ENEMY
+he: אש על כוחותינו
+ru: ОГОНЬ ПО СВОИМ
+es: FUEGO AMIGO
+ar: نيران صديقة
+
+You walked into your own trap
+he: נפלת במלכודת של עצמך
+ru: Ты попадаешь в свою же ловушку
+es: Caíste en tu propia trampa
+ar: وقعت في فخك
+
+{0} walked into their own trap
+he: {0}: נפילה במלכודת עצמית
+ru: {0} попадает в свою же ловушку
+es: {0} cayó en su propia trampa
+ar: {0} وقع في فخه
+
+You walked into your own trap {2}
+he: נפלת במלכודת של עצמך {2}
+ru: Ты попадаешь в свою же ловушку {2}
+es: Caíste en tu propia trampa {2}
+ar: وقعت في فخك {2}
+
+{0} walked into their own trap {2}
+he: {0}: נפילה במלכודת עצמית {2}
+ru: {0} попадает в свою же ловушку {2}
+es: {0} cayó en su propia trampa {2}
+ar: {0} وقع في فخه {2}
+
+PUNCHING BAG
+he: שק חבטות
+ru: ГРУША ДЛЯ БИТЬЯ
+es: SACO DE BOXEO
+ar: كيس ملاكمة
+
+You got hit {2}
+he: חטפת {2}
+ru: Тебе достаётся {2}
+es: Te dieron {2}
+ar: تلقيت الضربات {2}
+
+{0} got hit {2}
+he: {0} על הרצפה {2}
+ru: Еноту {0} достаётся {2}
+es: A {0} le dieron {2}
+ar: {0} تلقى الضربات {2}
+
+ALARM CLOCK
+he: שעון מעורר
+ru: БУДИЛЬНИК
+es: DESPERTADOR
+ar: المنبه
+
+You woke the human
+he: הערת את בעל הבית
+ru: Ты будишь хозяина
+es: Despertaste al humano
+ar: أيقظت صاحب البيت
+
+{0} woke the human
+he: בעל הבית התעורר בגלל {0}
+ru: {0} будит хозяина
+es: {0} despertó al humano
+ar: {0} أيقظ صاحب البيت
+
+You woke the human {2}
+he: הערת את בעל הבית {2}
+ru: Ты будишь хозяина {2}
+es: Despertaste al humano {2}
+ar: أيقظت صاحب البيت {2}
+
+{0} woke the human {2}
+he: בעל הבית התעורר בגלל {0} {2}
+ru: {0} будит хозяина {2}
+es: {0} despertó al humano {2}
+ar: {0} أيقظ صاحب البيت {2}
+
+FREE RIDE HOME
+he: טרמפ חינם הביתה
+ru: БЕСПЛАТНОЕ ТАКСИ
+es: TAXI GRATIS A CASA
+ar: توصيلة مجانية
+
+You got caught by the human {2}
+he: בעל הבית תפס אותך {2}
+ru: Хозяин ловит тебя {2}
+es: El humano te atrapó {2}
+ar: أمسك بك صاحب البيت {2}
+
+{0} got caught by the human {2}
+he: בעל הבית תפס את {0} {2}
+ru: Хозяин ловит енота {0} {2}
+es: El humano atrapó a {0} {2}
+ar: صاحب البيت أمسك {0} {2}
+
+CHEW TOY
+he: צעצוע לעיסה
+ru: ИГРУШКА ДЛЯ ПСА
+es: JUGUETE DEL PERRO
+ar: لعبة الكلب
+
+You fed the dog {2}
+he: הכלב נגס בך {2}
+ru: Пёс кусает тебя {2}
+es: El perro te mordió {2}
+ar: عضك الكلب {2}
+
+{0} fed the dog {2}
+he: הכלב נשך את {0} {2}
+ru: Пёс кусает енота {0} {2}
+es: El perro mordió a {0} {2}
+ar: الكلب عض {0} {2}
+
+BUTTERFINGERS
+he: שתי ידיים שמאליות
+ru: ДЫРЯВЫЕ ЛАПЫ
+es: MANOS DE MANTEQUILLA
+ar: أياد زلقة
+
+You dropped {2} things
+he: {2} דברים נפלו לך
+ru: Упало из твоих лап: {2}
+es: Se te cayeron {2} cosas
+ar: عدد ما أسقطت: {2}
+
+{0} dropped {2} things
+he: {2} דברים נפלו ל-{0}
+ru: Упало у енота {0}: {2}
+es: A {0} se le cayeron {2} cosas
+ar: عدد ما أسقط {0}: {2}
+
+SNEAKIEST PAWS
+he: כפות ערמומיות
+ru: ХИТРЫЕ ЛАПЫ
+es: PATAS TRAICIONERAS
+ar: أدهى المخالب
+
+You trapped {2} raccoons
+he: {2} דביבונים במלכודות שלך
+ru: Енотов в твоих ловушках: {2}
+es: {2} mapaches cayeron en tus trampas
+ar: ضحايا فخاخك: {2}
+
+{0} trapped {2} raccoons
+he: {2} דביבונים במלכודות של {0}
+ru: {0}: енотов в ловушках {2}
+es: {2} mapaches en las trampas de {0}
+ar: ضحايا فخاخ {0}: {2}
+
+LITTLE ANGEL
+he: מלאך קטן
+ru: АНГЕЛОЧЕК
+es: ANGELITO
+ar: ملاك صغير
+
+You didn't hurt anyone
+he: לא פגעת באף אחד
+ru: Ты никого не обижаешь
+es: No le hiciste daño a nadie
+ar: لم تؤذ أحدا
+
+{0} didn't hurt anyone
+he: אף אחד לא נפגע מ-{0}
+ru: {0} никого не обижает
+es: {0} no le hizo daño a nadie
+ar: {0} لم يؤذ أحدا
+
+DRAMA QUEEN
+he: דרמה בלי הפסקה
+ru: СПЛОШНАЯ ДРАМА
+es: PURO DRAMA
+ar: دراما بلا توقف
+
+You had {2} things to say
+he: היו לך {2} דברים להגיד
+ru: Реплик у тебя: {2}
+es: Tuviste {2} cosas que decir
+ar: عدد تعليقاتك: {2}
+
+{0} had {2} things to say
+he: ל-{0} היו {2} דברים להגיד
+ru: Реплик у енота {0}: {2}
+es: {0} tuvo {2} cosas que decir
+ar: عدد تعليقات {0}: {2}
+
+BIGGEST HAUL
+he: השלל הכי גדול
+ru: КРУПНЫЙ УЛОВ
+es: EL MAYOR BOTÍN
+ar: أكبر غنيمة
+
+You banked {2} in one go
+he: זרקת לפח {2} במכה אחת
+ru: Ты сдаёшь {2} за раз
+es: Guardaste {2} de una vez
+ar: خبأت {2} دفعة واحدة
+
+{0} banked {2} in one go
+he: {0}: {2} בפח במכה אחת
+ru: {0} сдаёт {2} за раз
+es: {0} guardó {2} de una vez
+ar: {0} خبأ {2} دفعة واحدة
+
+# ---- Welcome ----
+
+WELCOME GIFT!
+he: מתנת הצטרפות!
+ru: ПОДАРОК!
+es: ¡REGALO DE BIENVENIDA!
+ar: هدية ترحيب!
+
+Dress up before your friends see you.
+he: כדאי להתלבש לפני שהחברים רואים.
+ru: Приоденься, пока друзья не видят.
+es: Vístete antes de que te vean tus amigos.
+ar: تأنق قبل أن يراك أصدقاؤك.
+
+PICK AN OUTFIT
+he: לבחור תלבושת
+ru: ВЫБРАТЬ НАРЯД
+es: ELEGIR ROPA
+ar: اختر زيا
+
+LATER
+he: אחר כך
+ru: ПОЗЖЕ
+es: LUEGO
+ar: لاحقا
+
+HELP MAKE IT BETTER?
+he: עוזרים לנו להשתפר?
+ru: ПОМОЖЕШЬ НАМ?
+es: ¿NOS AYUDAS A MEJORAR?
+ar: هل تساعدنا؟
+
+May we see how you play?
+he: אפשר לראות איך משחקים אצלך?
+ru: Можно посмотреть, как ты играешь?
+es: ¿Podemos ver cómo juegas?
+ar: هل يمكننا رؤية طريقة لعبك؟
+
+Matches, taps, speed and crashes,
+he: משחקים, נגיעות, מהירות ותקלות,
+ru: Матчи, нажатия, скорость и сбои,
+es: Partidas, toques, velocidad y fallos,
+ar: المباريات واللمسات والسرعة والأعطال،
+
+stored under a random number.
+he: נשמרים תחת מספר אקראי.
+ru: хранятся под случайным номером.
+es: guardados con un número aleatorio.
+ar: تحفظ تحت رقم عشوائي.
+
+Never your name. Never for ads.
+he: אף פעם לא השם. אף פעם לא לפרסומות.
+ru: Без имени. И не для рекламы.
+es: Nunca tu nombre. Nunca para anuncios.
+ar: لا نحفظ اسمك. ولا نستخدمها للإعلانات.
+
+You can change this in Settings.
+he: אפשר לשנות את זה בהגדרות.
+ru: Это можно изменить в настройках.
+es: Puedes cambiarlo en Ajustes.
+ar: يمكنك تغيير ذلك في الإعدادات.
+
+YES
+he: כן
+ru: ДА
+es: SÍ
+ar: نعم
+
+NO
+he: לא
+ru: НЕТ
+es: NO
+ar: لا
+
+# ---- Friends ----
+
+PLAY WITH FRIENDS
+he: משחק עם חברים
+ru: ИГРА С ДРУЗЬЯМИ
+es: JUEGA CON AMIGOS
+ar: العب مع الأصدقاء
+
+Up to 4 players. Bots fill the empty seats.
+he: עד 4 שחקנים. בוטים משלימים את החסרים.
+ru: До 4 игроков. Пустые места займут боты.
+es: Hasta 4 jugadores. Los bots completan los huecos.
+ar: حتى 4 لاعبين. الروبوتات تملأ الأماكن الفارغة.
+
+Name: {0}
+he: שם: {0}
+ru: Имя: {0}
+es: Nombre: {0}
+ar: الاسم: {0}
+
+Your name
+he: השם שלך
+ru: Твоё имя
+es: Tu nombre
+ar: اسمك
+
+HOST A GAME
+he: פתיחת חדר
+ru: СОЗДАТЬ КОМНАТУ
+es: CREAR SALA
+ar: أنشئ غرفة
+
+JOIN WITH A CODE
+he: כניסה עם קוד
+ru: ВОЙТИ ПО КОДУ
+es: ENTRAR CON CÓDIGO
+ar: انضم برمز
+
+CANCEL
+he: ביטול
+ru: ОТМЕНА
+es: CANCELAR
+ar: إلغاء
+
+Connecting
+he: מתחברים
+ru: Соединяем
+es: Conectando
+ar: جار الاتصال
+
+CONNECTING
+he: מתחברים
+ru: СОЕДИНЯЕМ
+es: CONECTANDO
+ar: جار الاتصال
+
+ENTER THE CODE
+he: מה הקוד?
+ru: ВВЕДИ КОД
+es: ESCRIBE EL CÓDIGO
+ar: أدخل الرمز
+
+PASTE
+he: הדבקה
+ru: ВСТАВИТЬ
+es: PEGAR
+ar: لصق
+
+ROOM CODE
+he: קוד החדר
+ru: КОД КОМНАТЫ
+es: CÓDIGO DE SALA
+ar: رمز الغرفة
+
+SHARE
+he: שיתוף
+ru: ПОЗВАТЬ
+es: ENVIAR
+ar: مشاركة
+
+SENT!
+he: נשלח!
+ru: ГОТОВО!
+es: ¡LISTO!
+ar: تم!
+
+Bot or friend
+he: בוט או חבר
+ru: Бот или друг
+es: Bot o amigo
+ar: روبوت أو صديق
+
+Host
+he: בעלי החדר
+ru: Создатель
+es: Anfitrión
+ar: المضيف
+
+Ready
+he: מוכנים
+ru: На месте
+es: Aquí
+ar: جاهز
+
+Tap your card to change raccoon
+he: נגיעה בקלף שלך מחליפה דביבון
+ru: Нажми на свою карточку, чтобы сменить енота
+es: Toca tu carta para cambiar de mapache
+ar: المس بطاقتك لتغيير الراكون
+
+START
+he: מתחילים!
+ru: НАЧАТЬ
+es: EMPEZAR
+ar: ابدأ
+
+LEAVE
+he: יציאה
+ru: ВЫЙТИ
+es: SALIR
+ar: خروج
+
+LOBBY
+he: לחדר
+ru: КОМНАТА
+es: SALA
+ar: الغرفة
+
+A match is running. You're in the next one!
+he: יש משחק באמצע. הבא בתור איתך!
+ru: Идёт матч. Следующий с тобой!
+es: Hay una partida en curso. ¡Entras en la próxima!
+ar: هناك مباراة جارية. دورك في التالية!
+
+Waiting for {0} to start
+he: מחכים להתחלה אצל {0}
+ru: Ждём старта. Ведёт {0}
+es: Esperando a que {0} empiece
+ar: ننتظر أن يبدأ {0}
+
+Waiting for {0}
+he: מחכים ל-{0}
+ru: Ждём: {0}
+es: Esperando a {0}
+ar: في انتظار {0}
+
+Rob a house with me in Raccoon Rush! Tap FRIENDS, then JOIN WITH A CODE. Room code:
+he: בואו לשדוד איתי בית ב-Raccoon Rush! לוחצים על "חברים", ואז "כניסה עם קוד". קוד החדר:
+ru: Давай ограбим дом вместе в Raccoon Rush! Нажми ДРУЗЬЯ, потом ВОЙТИ ПО КОДУ. Код комнаты:
+es: ¡Roba una casa conmigo en Raccoon Rush! Toca AMIGOS y luego ENTRAR CON CÓDIGO. Código de sala:
+ar: تعال نسرق منزلا معا في Raccoon Rush! اضغط "أصدقاء" ثم "انضم برمز". رمز الغرفة:
+
+There is no room code to paste.
+he: אין קוד חדר להדבקה.
+ru: Нет кода, который можно вставить.
+es: No hay ningún código para pegar.
+ar: لا يوجد رمز غرفة للصقه.
+
+That took too long. Check your internet connection.
+he: זה לקח יותר מדי זמן. כדאי לבדוק את האינטרנט.
+ru: Слишком долго. Проверь интернет.
+es: Ha tardado demasiado. Revisa tu conexión.
+ar: استغرق ذلك وقتا طويلا. تحقق من اتصالك بالإنترنت.
+
+There is no room with that code. Ask for a new one.
+he: אין חדר עם הקוד הזה. כדאי לבקש קוד חדש.
+ru: Комнаты с таким кодом нет. Попроси новый.
+es: No hay ninguna sala con ese código. Pide otro.
+ar: لا توجد غرفة بهذا الرمز. اطلب رمزا جديدا.
+
+The online service isn't answering. Try again in a moment.
+he: השרת לא עונה. כדאי לנסות שוב בעוד רגע.
+ru: Сервер не отвечает. Попробуй чуть позже.
+es: El servidor no responde. Inténtalo en un momento.
+ar: الخادم لا يستجيب. حاول مجددا بعد لحظات.
+
+Couldn't connect. Check your internet connection.
+he: אין חיבור. כדאי לבדוק את האינטרנט.
+ru: Нет соединения. Проверь интернет.
+es: Sin conexión. Revisa tu internet.
+ar: تعذر الاتصال. تحقق من الإنترنت.
+
+Couldn't open a connection.
+he: לא הצלחנו לפתוח חיבור.
+ru: Не удалось открыть соединение.
+es: No se pudo abrir la conexión.
+ar: تعذر فتح الاتصال.
+
+The room has closed.
+he: החדר נסגר.
+ru: Комната закрылась.
+es: La sala se cerró.
+ar: أغلقت الغرفة.
+
+Couldn't reach the room. Ask for a new code.
+he: אין גישה לחדר. כדאי לבקש קוד חדש.
+ru: Комната недоступна. Попроси новый код.
+es: No se pudo entrar en la sala. Pide otro código.
+ar: تعذر الوصول إلى الغرفة. اطلب رمزا جديدا.
+
+Couldn't reach the room.
+he: אין גישה לחדר.
+ru: Комната недоступна.
+es: No se pudo entrar en la sala.
+ar: تعذر الوصول إلى الغرفة.
+
+The host left the room.
+he: החדר נסגר על ידי המארח.
+ru: Создатель комнаты вышел.
+es: El anfitrión salió de la sala.
+ar: غادر المضيف الغرفة.
+
+You have different versions of the game. Update it in TestFlight.
+he: הגרסאות שלכם שונות. צריך לעדכן ב-TestFlight.
+ru: У вас разные версии игры. Обновите её в TestFlight.
+es: Las versiones del juego son distintas. Actualiza en TestFlight.
+ar: لديكما إصداران مختلفان. حدثا اللعبة في TestFlight.
+
+That room is full.
+he: החדר מלא.
+ru: Комната заполнена.
+es: La sala está llena.
+ar: الغرفة ممتلئة.

@@ -7,6 +7,8 @@ using RaccoonRush.Core;
 using UnityEngine;
 using UnityEngine.Networking;
 
+using static RaccoonRush.Core.Words;
+
 namespace RaccoonRush.Game
 {
     /// <summary>
@@ -104,7 +106,7 @@ namespace RaccoonRush.Game
             string was = PlayerPrefs.GetString("insight.open", ""); int n = PlayerPrefs.GetInt("insight.sessions", 0) + 1; PlayerPrefs.SetInt("insight.sessions", n); _played = 0;
             int days = DateTime.TryParse(PlayerPrefs.GetString("insight.since", ""), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var since) ? (int)(DateTime.UtcNow.Date - since.Date).TotalDays : 0;
             var r = Screen.currentResolution;
-            Insight.Add("start", ("session", n), ("day", days), ("model", SystemInfo.deviceModel), ("os", SystemInfo.operatingSystem), ("language", Application.systemLanguage.ToString()), ("utc", Math.Round(TimeZoneInfo.Local.GetUtcOffset(DateTime.Now).TotalHours, 2)),
+            Insight.Add("start", ("session", n), ("day", days), ("model", SystemInfo.deviceModel), ("os", SystemInfo.operatingSystem), ("language", Application.systemLanguage.ToString()), ("speaks", Codes[(int)Now]), ("utc", Math.Round(TimeZoneInfo.Local.GetUtcOffset(DateTime.Now).TotalHours, 2)),
                 ("screen", Screen.width + "x" + Screen.height), ("hz", (int)Math.Round(Rate.Of(r))), ("memory", SystemInfo.systemMemorySize), ("battery", SystemInfo.batteryLevel), ("online", Application.internetReachability.ToString()),
                 ("fps", _fps.Chosen), ("music", Sound.MusicOn), ("sounds", Sound.EffectsOn), ("vibration", Haptics.On),
                 ("matches", _wardrobe.Progress(Goal.Matches)), ("wins", _wardrobe.Progress(Goal.Wins)), ("best", _best), ("shinies", _wardrobe.Shinies), ("owned", Catalog.All.Count(_wardrobe.Owns)), ("raccoon", RaccoonModel.Names[_who]), ("outfit", _wardrobe.Outfit.Select(i => i.Id).ToArray()), ("named", MyName != ""));
@@ -131,7 +133,7 @@ namespace RaccoonRush.Game
         }
 
         /// <summary>A button was tapped. Names and room codes stay on the phone.</summary>
-        void Tapped(string label) { if (label.StartsWith("Name:")) label = "NAME"; if (_screen != Screens.Join || label.Length > 1) Insight.Add("tap", ("on", _screen.ToString()), ("what", label)); }
+        void Tapped(string label) { if (_screen != Screens.Join || label.Length > 1) Insight.Add("tap", ("on", _screen.ToString()), ("what", label)); }
 
         string Mode => _party != null ? _party.Hosting ? "host" : "guest" : _daily != NoDaily ? "daily" : "solo";
 
@@ -171,10 +173,10 @@ namespace RaccoonRush.Game
 
         void AskScreen(float x)
         {
-            Panel(Units(x, 49, 86, 84), Fade(Ink, 0.90f), 7); Title(x, 17.5f, 7.4f, "HELP MAKE IT BETTER?", Gold); Badge(x, 32, 8, _who); Label(x, 46, 4.8f, "May we see how you play?", Color.white);
-            Label(x, 53.5f, 3.5f, "Matches, taps, speed and crashes,", Cream); Label(x, 58.3f, 3.5f, "stored under a random number.", Cream); Label(x, 64.2f, 3.5f, "Never your name. Never for ads.", Cream);
+            Panel(Units(x, 49, 86, 84), Fade(Ink, 0.90f), 7); Title(x, 17.5f, 7.4f, T("HELP MAKE IT BETTER?"), Gold, 1, 78); Badge(x, 32, 8, _who); Label(x, 46, 4.8f, T("May we see how you play?"), Color.white, fit: 78);
+            Label(x, 53.5f, 3.5f, T("Matches, taps, speed and crashes,"), Cream, fit: 78); Label(x, 58.3f, 3.5f, T("stored under a random number."), Cream, fit: 78); Label(x, 64.2f, 3.5f, T("Never your name. Never for ads."), Cream, fit: 78);
             if (Press(x - 20 * U, 75, "YES", 36, 11.5f, Green, null, 5.8f)) { Insight.Answer(true); OpenSession(); } if (Press(x + 20 * U, 75, "NO", 36, 11.5f, Blue, null, 5.8f)) Insight.Answer(false);
-            Label(x, 86, 3.1f, "You can change this in Settings.", Cream);
+            Label(x, 86, 3.1f, T("You can change this in Settings."), Cream, fit: 78);
         }
     }
 

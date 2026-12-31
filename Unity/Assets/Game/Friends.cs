@@ -1,6 +1,7 @@
 using System.Linq;
 using RaccoonRush.Core;
 using UnityEngine;
+using static RaccoonRush.Core.Words;
 
 namespace RaccoonRush.Game
 {
@@ -40,12 +41,16 @@ namespace RaccoonRush.Game
         int _lined;
         static Profile Named(Profile p) { if (p.Name == "") p.Name = RaccoonModel.Names[p.Raccoon]; return p; }
 
+        /// <summary>A raccoon without a name of its own is called by its kind, in your language.</summary>
+        static string Called(Profile p) => p == null ? "" : p.Name == "" || p.Name == RaccoonModel.Names[p.Raccoon] ? T(RaccoonModel.Names[p.Raccoon]) : p.Name;
+        static string Dots => new string('.', 1 + (int)(Time.time * 2.5f) % 3);
+
         void Thrown(string why) { if (InMatch) CloseDiary(false); Insight.Add("room_out", ("why", why.Length > 90 ? why.Substring(0, 90) : why), ("on", _screen.ToString()), ("was_in", _inRoom), ("after", Time.realtimeSinceStartup - _joinAt)); LeaveRoom(); _notice = why; if (_screen != Screens.Join) _screen = Screens.Friends; Dress(); Sound.Play("ui_no"); Haptics.Play(Buzz.Medium); }
 
         void StartOnline(Setup s)
         {
             _view?.Dispose(); _me = _party.Seat; _match = new Match(s.Seed); _bots = new Bot[4]; _stand = new Bot(_me, s.Seed + 5, 0.55f);
-            for (int i = 0; i < 4; i++) { _cast[i] = s.Players[i].Raccoon; Names[i] = i == _me ? "You" : s.Players[i].Name; _person[i] = s.Person[i]; }
+            for (int i = 0; i < 4; i++) { _cast[i] = s.Players[i].Raccoon; Names[i] = i == _me ? T("You") : Called(s.Players[i]); _person[i] = s.Person[i]; }
             _party.Play(_match); Show(s.Players.Select(p => (System.Collections.Generic.IEnumerable<Item>)p.Outfit).ToArray()); OpenDiary(s.Seed); _screen = Screens.Countdown; _count = 3; Count();
         }
 
@@ -53,29 +58,29 @@ namespace RaccoonRush.Game
 
         void FriendsScreen(float cx)
         {
-            bool busy = _link != null; Title(cx, 12, 9, "PLAY WITH FRIENDS", Gold); Label(cx, 21.5f, 3.6f, "Up to 4 players. Bots fill the empty seats.", Cream);
-            string name = MyName == "" ? RaccoonModel.Names[_who] : MyName; if (Press(cx, 32.5f, "Name: " + name, 76, 10.5f, Slate, Icons.Face(_who), 4.6f) && !busy) _keys = TouchScreenKeyboard.Open(MyName, TouchScreenKeyboardType.Default, false, false, false, false, "Your name", Profile.LongestName);
-            if (busy) { Label(cx, 55, 5.2f, "Connecting" + new string('.', 1 + (int)(Time.time * 2.5f) % 3), Color.white); if (Time.time - _asked > 20) Thrown("That took too long. Check your internet connection."); }
+            bool busy = _link != null; Title(cx, 12, 9, T("PLAY WITH FRIENDS"), Gold, 1, 86); Label(cx, 21.5f, 3.6f, T("Up to 4 players. Bots fill the empty seats."), Cream, fit: 84);
+            string name = MyName == "" ? T(RaccoonModel.Names[_who]) : MyName; if (Press(cx, 32.5f, T("Name: {0}", name), 76, 10.5f, Slate, Icons.Face(_who), 4.6f, id: "NAME") && !busy) _keys = TouchScreenKeyboard.Open(MyName, TouchScreenKeyboardType.Default, false, false, false, false, T("Your name"), Profile.LongestName);
+            if (busy) { Label(cx, 55, 5.2f, T("Connecting") + Dots, Color.white); if (Time.time - _asked > 20) Thrown("That took too long. Check your internet connection."); }
             else
             {
                 if (Press(cx, 49, "HOST A GAME", 76, 15, Orange, Icons.Loot(LootKind.Golden), 7)) OpenRoom(null);
                 if (Press(cx, 66.5f, "JOIN WITH A CODE", 76, 13.5f, Blue, null, 6)) { _typed = ""; _notice = ""; _screen = Screens.Join; }
             }
-            if (_notice != "") Label(cx, 77.5f, 3.6f, _notice, Gold);
+            if (_notice != "") Label(cx, 77.5f, 3.6f, T(_notice), Gold, fit: 86);
             if (Press(cx, 89, busy ? "CANCEL" : "BACK", 40, 12, Slate, null, 5.2f)) { if (busy) LeaveRoom(); else { _notice = ""; _screen = Screens.Menu; } }
         }
 
         void JoinScreen(float cx)
         {
-            Panel(Units(cx, 50, 152, 94), Fade(Ink, 0.90f), 7); Title(cx, 11, 7.5f, _link != null ? "CONNECTING" + new string('.', 1 + (int)(Time.time * 2.5f) % 3) : "ENTER THE CODE", Gold);
+            Panel(Units(cx, 50, 152, 94), Fade(Ink, 0.90f), 7); Title(cx, 11, 7.5f, _link != null ? T("CONNECTING") + Dots : T("ENTER THE CODE"), Gold);
             for (int i = 0; i < CodeLength; i++)
             {
                 float x = cx + (i - (CodeLength - 1) / 2f) * 17 * U; bool next = i == _typed.Length && _link == null; Round(Units(x, 26, 15, 15.5f), next ? Gold : Fade(Color.white, 0.25f), 3.4f); Round(Units(x, 26, 13.8f, 14.3f), Ink, 3); if (i < _typed.Length) Label(x, 26, 9.5f, _typed[i].ToString(), Color.white);
             }
-            if (_notice != "" && _link == null) Label(cx, 37.3f, 3.6f, _notice, Gold);
+            if (_notice != "" && _link == null) Label(cx, 37.3f, 3.6f, T(_notice), Gold, fit: 140);
             for (int k = 0; k < CodeLetters.Length; k++)
-                if (Press(cx + (k % 7 - 3) * 19.5f * U, 46.5f + k / 7 * 14, CodeLetters[k].ToString(), 17.5f, 11.8f, Blue, null, 6.5f) && _link == null && _typed.Length < CodeLength) { _notice = ""; _typed += CodeLetters[k]; if (_typed.Length == CodeLength) OpenRoom(_typed); }
-            if (Press(cx + 3 * 19.5f * U, 74.5f, "<", 17.5f, 11.8f, Slate, null, 6.5f) && _link == null && _typed.Length > 0) _typed = _typed.Substring(0, _typed.Length - 1);
+                if (Press(cx + (k % 7 - 3) * 19.5f * U, 46.5f + k / 7 * 14, CodeLetters[k].ToString(), 17.5f, 11.8f, Blue, null, 6.5f, id: CodeLetters[k].ToString()) && _link == null && _typed.Length < CodeLength) { _notice = ""; _typed += CodeLetters[k]; if (_typed.Length == CodeLength) OpenRoom(_typed); }
+            if (Press(cx + 3 * 19.5f * U, 74.5f, "<", 17.5f, 11.8f, Slate, null, 6.5f, id: "<") && _link == null && _typed.Length > 0) _typed = _typed.Substring(0, _typed.Length - 1);
             if (Press(cx - 24 * U, 89, _link != null ? "CANCEL" : "BACK", 40, 10.5f, Slate, null, 5)) { if (_link != null) LeaveRoom(); else { _notice = ""; _screen = Screens.Friends; } }
             if (_link == null && Press(cx + 24 * U, 89, "PASTE", 40, 10.5f, Purple, null, 5))
             {
@@ -90,17 +95,17 @@ namespace RaccoonRush.Game
 
         void LobbyScreen(float cx)
         {
-            bool host = _party.Hosting; string code = _link != null ? _link.Code : ""; Panel(Units(cx, 15, 80, 21), Fade(Ink, 0.86f), 5); Label(cx - 34 * U, 9, 3.4f, "ROOM CODE", Cream, TextAnchor.MiddleLeft); Label(cx - 34 * U, 18, 10.5f, code, Gold, TextAnchor.MiddleLeft);
-            if (Press(cx + 25 * U, 15, Time.time - _copied < 2 ? "SENT!" : "SHARE", 25, 13, Purple, null, 4.8f)) { _copied = Time.time; Share(code); }
+            bool host = _party.Hosting; string code = _link != null ? _link.Code : ""; Panel(Units(cx, 15, 80, 21), Fade(Ink, 0.86f), 5); Label(cx - Side * 34 * U, 9, 3.4f, T("ROOM CODE"), Cream, Lead); Label(cx - Side * 34 * U, 18, 10.5f, code, Gold, Lead);
+            if (Press(cx + Side * 25 * U, 15, Time.time - _copied < 2 ? "SENT!" : "SHARE", 25, 13, Purple, null, 4.8f)) { _copied = Time.time; Share(code); }
             for (int i = 0; i < Party.Seats; i++)
             {
                 var p = _party.Taken[i]; float x = cx + (i - 1.5f) * 20.3f * U; bool me = i == _party.Seat; if (me) Panel(Units(x, 45.5f, 20.4f, 33.4f), Color.white, 4.6f);
-                if (p == null) { Round(Units(x, 45, 18.4f, 31), Fade(Ink, 0.62f), 4); Label(x, 43, 9, "?", Fade(Color.white, 0.35f)); Label(x, 57, 3, "Bot or friend", Fade(Color.white, 0.6f)); continue; }
-                if (Card(x, 45, 18.4f, 31, Art.Hex(RaccoonModel.Colors[p.Raccoon]), Icons.Face(p.Raccoon), p.Name, me ? "You" : i == 0 ? "Host" : "Ready", 4.2f) && me) NextRaccoon();
+                if (p == null) { Round(Units(x, 45, 18.4f, 31), Fade(Ink, 0.62f), 4); Label(x, 43, 9, "?", Fade(Color.white, 0.35f)); Label(x, 57, 3, T("Bot or friend"), Fade(Color.white, 0.6f), fit: 17); continue; }
+                if (Card(x, 45, 18.4f, 31, Art.Hex(RaccoonModel.Colors[p.Raccoon]), Icons.Face(p.Raccoon), Called(p), T(me ? "You" : i == 0 ? "Host" : "Ready"), 4.2f) && me) NextRaccoon();
             }
-            Label(cx, 65.5f, 3.4f, "Tap your card to change raccoon", Cream);
+            Label(cx, 65.5f, 3.4f, T("Tap your card to change raccoon"), Cream, fit: 84);
             if (host) { if (Press(cx, 76.5f, "START", 76, 14, Orange, null, 8)) ((HostParty)_party).StartMatch((ulong)System.DateTime.UtcNow.Ticks); }
-            else Label(cx, 76.5f, 5, _party.Phase == Phase.Playing ? "A match is running. You're in the next one!" : $"Waiting for {_party.Taken[0]?.Name} to start" + new string('.', 1 + (int)(Time.time * 2.5f) % 3), Color.white);
+            else Label(cx, 76.5f, 5, _party.Phase == Phase.Playing ? T("A match is running. You're in the next one!") : T("Waiting for {0} to start", Called(_party.Taken[0])) + Dots, Color.white, fit: 84);
             if (Press(cx + 20 * U, 91, "OUTFITS", 36, 10.5f, Purple, null, 4.8f)) { _screen = Screens.Wardrobe; _page = 0; Dress(); }
             if (Press(cx - 20 * U, 91, "LEAVE", 36, 10.5f, Slate, null, 4.8f)) { LeaveRoom(); _screen = Screens.Friends; Dress(); }
         }
@@ -120,7 +125,7 @@ namespace RaccoonRush.Game
                 if (Press(cx - 26 * U, 90, "LOBBY", 36, 14, Blue, null, 5.5f)) { ((HostParty)_party).BackToLobby(); _screen = Screens.Lobby; _lined = 0; }
                 return;
             }
-            Label(cx + 20 * U, 90, 4.2f, $"Waiting for {_party.Taken[0]?.Name}" + new string('.', 1 + (int)(Time.time * 2.5f) % 3), Color.white); if (Press(cx - 26 * U, 90, "LEAVE", 36, 14, Slate, null, 5.5f)) { LeaveRoom(); _screen = Screens.Menu; Dress(); }
+            Label(cx + 20 * U, 90, 4.2f, T("Waiting for {0}", Called(_party.Taken[0])) + Dots, Color.white, fit: 44); if (Press(cx - 26 * U, 90, "LEAVE", 36, 14, Slate, null, 5.5f)) { LeaveRoom(); _screen = Screens.Menu; Dress(); }
         }
 
 #if UNITY_IOS && !UNITY_EDITOR
@@ -128,7 +133,7 @@ namespace RaccoonRush.Game
 #endif
         static void Share(string code)
         {
-            string text = "Rob a house with me in Raccoon Rush! Tap PLAY WITH FRIENDS, then JOIN. Room code: " + code; GUIUtility.systemCopyBuffer = code;
+            string text = T("Rob a house with me in Raccoon Rush! Tap FRIENDS, then JOIN WITH A CODE. Room code:") + " " + code; GUIUtility.systemCopyBuffer = code;
 #if UNITY_IOS && !UNITY_EDITOR
             RaccoonShare(text);
 #else

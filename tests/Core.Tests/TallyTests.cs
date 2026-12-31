@@ -4,6 +4,7 @@ using System.Linq;
 using RaccoonRush.Core;
 using Xunit;
 
+[Collection("Words")]
 public class TallyTests
 {
     static readonly string[] Names = { "You", "Luna", "Pip", "Slick" };

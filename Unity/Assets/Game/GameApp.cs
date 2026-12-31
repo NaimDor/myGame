@@ -1,17 +1,19 @@
 using System.Linq;
 using RaccoonRush.Core;
 using UnityEngine;
+using static RaccoonRush.Core.Words;
 
 namespace RaccoonRush.Game
 {
     /// <summary>Starts itself in any scene: menu, 2-minute match against bots or friends, results, again.</summary>
     public sealed partial class GameApp : MonoBehaviour
     {
-        enum Screens { Menu, Settings, Wardrobe, Raccoons, Countdown, Playing, Results, Friends, Join, Lobby }
+        enum Screens { Menu, Settings, Wardrobe, Raccoons, Countdown, Playing, Results, Friends, Join, Lobby, Language }
         int _me; int Me => _me;   // your seat; always 0 unless you joined a friend's room
         static readonly string[] Names = { "You", "", "", "" };   // the others are called what they are
-        static readonly string[] About = { "The planner. Always has a bag ready.", "Small, fast, looks innocent.", "Has never once been caught. So Slick says.", "Lost half an ear to a toaster. Won.", "Came for the cake. Stayed for the cake.", "Steals only what sparkles." };
+        static readonly string[] Lines = { "The planner. Always has a bag ready.", "Small, fast, looks innocent.", "Has never once been caught. So Slick says.", "Lost half an ear to a toaster. Won.", "Came for the cake. Stayed for the cake.", "Steals only what sparkles." };
         static readonly string[] GadgetNames = { "Throw loot", "Pillow", "Squeaky toy", "Banana", "Pots", "Tomato", "Stinky sock", "Glue", "Fake loot" };
+        static readonly string[] Places = { "YOU WIN!", "You came 2nd", "You came 3rd", "You came 4th" };
         static readonly string[] TwistNames = { "", "POWER CUT", "SLIPPERY FLOORS", "GUARD DOG" };
         static readonly string[] TwistHints = { "", "You can only see what's near you", "Someone waxed the house", "Loot in the garden makes him chase you" };
 
@@ -25,7 +27,7 @@ namespace RaccoonRush.Game
 
         void Awake()
         {
-            _fps = new FrameRate(); Screen.sleepTimeout = SleepTimeout.NeverSleep; _best = PlayerPrefs.GetInt("best", 0);
+            _fps = new FrameRate(); StartWords(); Screen.sleepTimeout = SleepTimeout.NeverSleep; _best = PlayerPrefs.GetInt("best", 0);
             _cam = Camera.main; if (_cam == null) _cam = new GameObject("Camera").AddComponent<Camera>();
             _cam.clearFlags = CameraClearFlags.SolidColor; _cam.backgroundColor = new Color(0.07f, 0.09f, 0.18f); _cam.fieldOfView = 42;
             _light = new GameObject("Moon").AddComponent<Light>(); _light.type = LightType.Directional; _light.intensity = 1.15f;
@@ -37,11 +39,11 @@ namespace RaccoonRush.Game
 
         void NewMatch()
         {
-            _view?.Dispose(); _me = 0; Names[0] = "You"; for (int i = 0; i < 4; i++) _person[i] = i == 0; ulong seed = _daily != NoDaily ? DailyHouse.Seed(_daily) : (ulong)System.DateTime.UtcNow.Ticks;
+            _view?.Dispose(); _me = 0; Names[0] = T("You"); for (int i = 0; i < 4; i++) _person[i] = i == 0; ulong seed = _daily != NoDaily ? DailyHouse.Seed(_daily) : (ulong)System.DateTime.UtcNow.Ticks;
             _match = new Match(seed); _bots = Enumerable.Range(0, 4).Select(i => new Bot(i, seed, 0.55f)).ToArray();
             // Four different raccoons in every match: yours and three others.
             var pick = new Rng(seed + 7); var rest = Enumerable.Range(0, RaccoonModel.All.Length).Where(i => i != _who).ToList(); _cast[Me] = _who;
-            for (int i = 1; i < 4; i++) { int k = pick.Range(rest.Count); _cast[i] = rest[k]; rest.RemoveAt(k); Names[i] = RaccoonModel.Names[_cast[i]]; }
+            for (int i = 1; i < 4; i++) { int k = pick.Range(rest.Count); _cast[i] = rest[k]; rest.RemoveAt(k); Names[i] = T(RaccoonModel.Names[_cast[i]]); }
             Show(Outfits(seed)); OpenDiary(seed);
         }
 
@@ -68,7 +70,7 @@ namespace RaccoonRush.Game
         {
             float dt = Mathf.Min(Time.deltaTime, 0.1f); TourStep(); StepParty(); StepCrowd(); StepInsight(); Sound.Step(dt); Music(); Icons.Step(); _bannerLeft -= dt; _bannerAge += dt; _fps.Count();
             if (_screen == Screens.Countdown) { int was = Mathf.CeilToInt(_count); _count -= dt; int now = Mathf.CeilToInt(_count); if (now > 0 && now < was) Count(); }
-            if (_screen == Screens.Countdown && _count <= 0) { _screen = Screens.Playing; _controls.Reset(); Sound.Play("go", 1, 1, 0, -1, 0, false); Haptics.Play(Buzz.Heavy); Say("GRAB THE LOOT!", 1.5f); }
+            if (_screen == Screens.Countdown && _count <= 0) { _screen = Screens.Playing; _controls.Reset(); Sound.Play("go", 1, 1, 0, -1, 0, false); Haptics.Play(Buzz.Heavy); Say(T("GRAB THE LOOT!"), 1.5f); }
             if (_screen == Screens.Playing)
             {
                 _controls.Poll(); int say = _controls.TakeEmote(); if (say >= 0) Say(say); _clock += dt;
@@ -125,17 +127,17 @@ namespace RaccoonRush.Game
         {
             switch (e.Kind)
             {
-                case EventKind.HumanWoke: Say(Names[e.Player].ToUpperInvariant() + " WOKE THE HUMAN!", 2); break;
-                case EventKind.HumanSlept: Say("Back to sleep... shhh", 1.5f); break;
-                case EventKind.GoldenAppeared: Say("GOLDEN TRASH CAN BY THE BED!", 2.5f); break;
+                case EventKind.HumanWoke: Say(e.Player == Me ? T("YOU WOKE THE HUMAN!") : T("{0} WOKE THE HUMAN!", Names[e.Player].ToUpperInvariant()), 2); break;
+                case EventKind.HumanSlept: Say(T("Back to sleep... shhh"), 1.5f); break;
+                case EventKind.GoldenAppeared: Say(T("GOLDEN TRASH CAN BY THE BED!"), 2.5f); break;
                 case EventKind.Banked when e.Player == Me: Say("+" + e.Value, 1); break;
-                case EventKind.Caught when e.Player == Me: Say("CAUGHT!  -" + e.Value, 1.5f); break;
-                case EventKind.Tackled when e.Other == Me: case EventKind.Hit when e.Other == Me: Say(Names[e.Player] + " got you!", 1.2f); break;
-                case EventKind.Splatted when e.Other == Me: Say(Names[e.Player] + " splatted you!", 1.2f); break;
-                case EventKind.DogBarked when e.Player == Me: Say("WOOF! Run!", 1.2f); break;
-                case EventKind.DogBit when e.Player == Me: Say("The dog got you!", 1.2f); break;
-                case EventKind.TrapSprung when e.Player == Me: Say(e.Other == Me ? "Your own trap!" : Names[e.Other] + "'s trap!", 1.2f); break;
-                case EventKind.TrapSprung when e.Other == Me: Say(Names[e.Player] + " hit your trap!", 1.2f); break;
+                case EventKind.Caught when e.Player == Me: Say(T("CAUGHT!  -{0}", e.Value), 1.5f); break;
+                case EventKind.Tackled when e.Other == Me: case EventKind.Hit when e.Other == Me: Say(T("{0} got you!", Names[e.Player]), 1.2f); break;
+                case EventKind.Splatted when e.Other == Me: Say(T("{0} splatted you!", Names[e.Player]), 1.2f); break;
+                case EventKind.DogBarked when e.Player == Me: Say(T("WOOF! Run!"), 1.2f); break;
+                case EventKind.DogBit when e.Player == Me: Say(T("The dog got you!"), 1.2f); break;
+                case EventKind.TrapSprung when e.Player == Me: Say(e.Other == Me ? T("Your own trap!") : T("{0}'s trap!", Names[e.Other]), 1.2f); break;
+                case EventKind.TrapSprung when e.Other == Me: Say(T("{0} hit your trap!", Names[e.Player]), 1.2f); break;
             }
         }
     }

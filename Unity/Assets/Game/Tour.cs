@@ -12,7 +12,7 @@ namespace RaccoonRush.Game
     /// </summary>
     public sealed partial class GameApp
     {
-        bool _autoplay = false, _photo = false;
+        bool _autoplay = false, _photo = false, _asking = false;
         partial void TourStep();
 #if UNITY_STANDALONE
         string _tour; bool _tourChecked;
@@ -72,12 +72,29 @@ namespace RaccoonRush.Game
             }
         }
 
+        /// <summary>The screens with the most text, in every language but English.</summary>
+        IEnumerator Tongues(bool after)
+        {
+            var was = _screen; _party = null; _who = 0; if (!after) Dress();
+            for (int i = 1; i < Words.Codes.Length; i++)
+            {
+                string code = "10-" + Words.Codes[i]; Speak((Tongue)i); IEnumerator On(Screens s, string name) { _screen = s; yield return null; yield return null; yield return Shot(code + "-" + name); }
+                if (after) { _awards = _tally.Awards(Names, Me); _stats = false; yield return On(Screens.Results, "results"); _stats = true; _statsAt = Time.time - 5; yield return On(Screens.Results, "stats"); _stats = false; continue; }
+                yield return On(Screens.Menu, "menu"); _gift = true; yield return On(Screens.Menu, "gift"); _gift = false; _asking = true; yield return On(Screens.Menu, "ask"); _asking = false; yield return On(Screens.Settings, "settings"); yield return On(Screens.Language, "language");
+                _who = i; Dress(); yield return On(Screens.Raccoons, "raccoons"); _who = 0; Dress(); _page = i % 4; yield return On(Screens.Wardrobe, "outfits"); _notice = "There is no room with that code. Ask for a new one."; yield return On(Screens.Friends, "friends"); yield return On(Screens.Join, "join"); _notice = "";
+                _daily = i; while (true) { Begin(); if (_match.Twist != Twist.None) break; _daily++; } _count = 1.4f; yield return On(Screens.Countdown, "countdown"); _count = 0; _screen = Screens.Playing;
+                for (int k = 0; k < 300 && _news.Count < 3; k++) { for (int m = 0; m < 6 && !_match.Over; m++) { for (int j = 0; j < 4; j++) _inputs[j] = _bots[j].Decide(_match); _match.Tick(_inputs); Ticked(); } if (_match.Over) break; }
+                Say(i); yield return On(Screens.Playing, "match"); _controls.Open(true); yield return On(Screens.Playing, "emotes"); _controls.Open(false); CloseDiary(false); _daily = NoDaily; _screen = Screens.Menu; yield return null;
+            }
+            Speak(Tongue.English); _screen = was; Debug.Log("WORDS missing: " + Words.Missing.Count + " " + string.Join(" / ", Words.Missing));
+        }
+
         IEnumerator Tour()
         {
             Time.captureFramerate = 30;   // game time follows the frames, however slowly they are drawn
             StartCoroutine(Film()); yield return new WaitForSeconds(1); yield return Shot("01-ask"); if (!Insight.On) { Insight.Answer(true); OpenSession(); } yield return new WaitForSeconds(0.2f); yield return Shot("01-gift"); _gift = false; _filming = true; yield return new WaitForSeconds(3); _filming = false; yield return Shot("01-menu"); _screen = Screens.Settings; yield return new WaitForSeconds(0.2f); yield return Shot("01-settings"); _screen = Screens.Friends; yield return new WaitForSeconds(0.2f); yield return Shot("01-friends"); _screen = Screens.Join; _typed = "B7K"; yield return new WaitForSeconds(0.2f); yield return Shot("01-join"); _typed = ""; _screen = Screens.Raccoons;
             for (int i = 0; i < RaccoonModel.All.Length; i++) { _who = i; Dress(); yield return new WaitForSeconds(1.4f); yield return Shot("02-" + RaccoonModel.All[i]); }
-            _screen = Screens.Wardrobe;
+            yield return Tongues(false); _screen = Screens.Wardrobe;
             for (_page = 0; _page < 4; _page++) { yield return new WaitForSeconds(0.5f); yield return Shot("02-outfits" + _page); } _page = 0;
             for (int i = 0; i < Catalog.All.Length; i++) { _stage.Dress(i % RaccoonModel.All.Length, new[] { Catalog.All[i] }); yield return new WaitForSeconds(1.2f); yield return Shot("03-" + Catalog.All[i].Id); }
             // Two random houses: the whole of each from above, then every room as the player sees it.
@@ -111,7 +128,7 @@ namespace RaccoonRush.Game
             for (int i = 0; i < 24 && _screen == Screens.Playing; i++) { if (i == 5) _controls.Open(true); if (i == 6 || i == 14 || i == 20) Say(i % 6); yield return new WaitForSeconds(i < 12 ? 0.7f : 4); yield return Shot("05-match-" + i.ToString("00")); }
             _filming = false; while (_screen == Screens.Playing && _match.Time < _match.Rules.MatchLength - 12) { for (int k = 0; k < 60 && !_match.Over; k++) { for (int i = 0; i < 4; i++) _inputs[i] = _bots[i].Decide(_match); _match.Tick(_inputs); Ticked(); } yield return null; }
             _filming = true; while (_screen == Screens.Playing) yield return null;
-            yield return new WaitForSeconds(1.5f); yield return Shot("06-results"); Say(0); yield return new WaitForSeconds(3); yield return Shot("06-results-b"); _stats = true; _statsAt = Time.time; yield return new WaitForSeconds(3); yield return Shot("06-stats"); _filming = false; _track.Dispose(); Debug.Log($"Filmed {_frames} frames, loudest sample {_loudest:0.00}, before limiting {Limiter.Peak:0.00}, limited {Limiter.Caught} of {Limiter.All}"); AudioRenderer.Stop(); OnApplicationQuit(); yield return Until(() => Insight.Idle, 40); Debug.Log($"INSIGHT sent {Insight.Sent}, all arrived: {Insight.Idle} {Insight.Trouble}"); Application.Quit();
+            yield return new WaitForSeconds(1.5f); yield return Shot("06-results"); Say(0); yield return new WaitForSeconds(3); yield return Shot("06-results-b"); _stats = true; _statsAt = Time.time; yield return new WaitForSeconds(3); yield return Shot("06-stats"); _filming = false; yield return Tongues(true); _track.Dispose(); Debug.Log($"Filmed {_frames} frames, loudest sample {_loudest:0.00}, before limiting {Limiter.Peak:0.00}, limited {Limiter.Caught} of {Limiter.All}"); AudioRenderer.Stop(); OnApplicationQuit(); yield return Until(() => Insight.Idle, 40); Debug.Log($"INSIGHT sent {Insight.Sent}, all arrived: {Insight.Idle} {Insight.Trouble}"); Application.Quit();
         }
 #endif
     }

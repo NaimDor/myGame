@@ -100,6 +100,10 @@ jobs:
         run: |
           mkdir ios && tar -xzf xcode.tgz -C ios
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" ios/Info.plist || true
+          # Lets the phone offer the game's languages in its own settings, and the App Store list them
+          /usr/libexec/PlistBuddy -c "Delete :CFBundleLocalizations" ios/Info.plist || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleLocalizations array" ios/Info.plist
+          for l in ar ru es he en; do /usr/libexec/PlistBuddy -c "Add :CFBundleLocalizations:0 string $l" ios/Info.plist; done
           # Lets ProMotion iPhones go above 60 fps when the player picks 120
           /usr/libexec/PlistBuddy -c "Delete :CADisableMinimumFrameDurationOnPhone" ios/Info.plist || true
           /usr/libexec/PlistBuddy -c "Add :CADisableMinimumFrameDurationOnPhone bool true" ios/Info.plist
