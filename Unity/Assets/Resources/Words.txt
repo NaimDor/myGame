@@ -12,6 +12,24 @@ ru: Хватай добычу, тащи к бакам, не буди хозяи�
 es: Roba, guarda el botín y no despiertes al humano.
 ar: اسرق الغنائم وخبئها ولا توقظ صاحب البيت.
 
+EASY
+he: קל
+ru: ЛЕГКО
+es: FÁCIL
+ar: سهل
+
+MEDIUM
+he: בינוני
+ru: СРЕДНЕ
+es: MEDIO
+ar: متوسط
+
+HARD
+he: קשה
+ru: СЛОЖНО
+es: DIFÍCIL
+ar: صعب
+
 PLAY
 he: משחקים!
 ru: ИГРАТЬ

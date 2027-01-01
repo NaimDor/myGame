@@ -140,13 +140,13 @@ namespace RaccoonRush.Game
         void OpenDiary(ulong seed)
         {
             _diary = new Diary(_match, Me, _view.Plan); _seedName = seed.ToString(); _emotes = _frames60 = _hitches = 0; _framesFor = _worst = 0; _played++;
-            Insight.Add("match_start", ("mode", Mode), ("seed", _seedName), ("number", _played), ("people", _person.Count(p => p)), ("twist", _match.Twist.ToString()), ("raccoon", RaccoonModel.Names[_cast[Me]]), ("outfit", _outfits[Me].Select(i => i.Id).ToArray()));
+            Insight.Add("match_start", ("mode", Mode), ("bots", Against.ToString()), ("seed", _seedName), ("number", _played), ("people", _person.Count(p => p)), ("twist", _match.Twist.ToString()), ("raccoon", RaccoonModel.Names[_cast[Me]]), ("outfit", _outfits[Me].Select(i => i.Id).ToArray()));
         }
 
         void CloseDiary(bool finished)
         {
             if (_diary == null) return; var d = _diary.Page(finished); _diary = null; var g = _party as GuestParty;
-            d["mode"] = Mode; d["seed"] = _seedName; d["number"] = _played; d["matches"] = _wardrobe.Progress(Goal.Matches); d["person"] = _person.ToArray(); d["people"] = _person.Count(p => p); d["raccoon"] = RaccoonModel.Names[_cast[Me]]; d["cast"] = _cast.Select(c => RaccoonModel.Names[c]).ToArray(); d["outfit"] = _outfits[Me].Select(i => i.Id).ToArray();
+            d["mode"] = Mode; d["bots"] = Against.ToString(); d["seed"] = _seedName; d["number"] = _played; d["matches"] = _wardrobe.Progress(Goal.Matches); d["person"] = _person.ToArray(); d["people"] = _person.Count(p => p); d["raccoon"] = RaccoonModel.Names[_cast[Me]]; d["cast"] = _cast.Select(c => RaccoonModel.Names[c]).ToArray(); d["outfit"] = _outfits[Me].Select(i => i.Id).ToArray();
             d["fps"] = _framesFor > 0 ? _frames60 / _framesFor : 0; d["fps_want"] = _fps.Chosen; d["worst_ms"] = _worst * 1000; d["hitches"] = _hitches; d["emotes"] = _emotes; if (g != null) d["delay"] = g.Delay;
             if (finished) { d["best"] = _newBest; d["earned"] = _reward.Shinies; d["unlocked"] = _reward.Unlocked.Select(i => i.Id).ToArray(); d["shinies"] = _wardrobe.Shinies; }
             Insight.Add("match", d); Insight.Save();

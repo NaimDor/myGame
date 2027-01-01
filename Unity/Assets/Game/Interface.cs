@@ -42,18 +42,22 @@ namespace RaccoonRush.Game
 
         // ---- Menus ----
 
+        static readonly Color[] LevelColors = { Green, Blue, Art.Hex("e0433f") };
+
         void MenuScreen(float bx)
         {
             Title(bx - 21 * U, 12, 13, "RACCOON", Gold); Title(bx + 27 * U, 13.5f, 13, "RUSH", Orange); Label(bx, 24.5f, 3.6f, T("Grab loot, bank it, don't wake the human."), Cream, fit: 84);
-            if (Press(bx, 37.5f, "PLAY", 76, 18, Orange, Icons.Loot(LootKind.Golden), 9)) { _daily = NoDaily; Begin(); }
+            if (Press(bx, 35.5f, "PLAY", 76, 15.5f, Orange, Icons.Loot(LootKind.Golden), 9)) { _daily = NoDaily; Begin(); }
+            for (int i = 0; i < LevelNames.Length; i++)
+                if (Press(bx + Side * (i - 1) * 25.7f * U, 49, LevelNames[i], 24.5f, 9, i == (int)_level ? LevelColors[i] : Slate, null, 4)) { Choose((Level)i); PlayerPrefs.SetInt("bots", i); PlayerPrefs.Save(); }
             int todays = PlayerPrefs.GetInt(DailyKey(Today), 0); var wait = DailyHouse.UntilNext(System.DateTime.UtcNow);
-            if (Press(bx - 19.5f * U, 55.5f, "FRIENDS", 37, 13.5f, Green, Icons.Face((_who + 1) % RaccoonModel.All.Length), 4.4f)) { _notice = ""; _screen = Screens.Friends; }
-            if (Press(bx + 19.5f * U, 55.5f, "DAILY", 37, 13.5f, Blue, Icons.Human(false), 4.8f)) { _daily = Today; Begin(); }
-            Label(bx, 66.3f, 3.1f, (todays > 0 ? T("Today's best: {0}.", todays) : T("Daily house: the same for everyone.")) + "  " + T("New one in {0}h {1}m", (int)wait.TotalHours, wait.Minutes), Cream, fit: 84);
-            if (Press(bx - 26.5f * U, 77.8f, "RACCOON", 25, 14, Purple, Icons.Face(_who), 3.4f, true)) _screen = Screens.Raccoons;
-            if (Press(bx, 77.8f, "OUTFITS", 25, 14, Purple, Icons.Outfit(_who, Catalog.Find("crown")), 3.4f, true)) { _screen = Screens.Wardrobe; _page = 0; }
-            if (Press(bx + 26.5f * U, 77.8f, "SETTINGS", 25, 14, Slate, null, 4)) _screen = Screens.Settings;
-            Chip(_best > 0 ? bx - 19 * U : bx, 93, $"{_wardrobe.Shinies}", Icons.Model("air_coin", 20, 5)); if (_best > 0) Chip(bx + 19 * U, 93, T("Best {0}", _best), Icons.Loot(LootKind.Golden));
+            if (Press(bx - 19.5f * U, 61.5f, "FRIENDS", 37, 12, Green, Icons.Face((_who + 1) % RaccoonModel.All.Length), 4.4f)) { _notice = ""; _screen = Screens.Friends; }
+            if (Press(bx + 19.5f * U, 61.5f, "DAILY", 37, 12, Blue, Icons.Human(false), 4.8f)) { _daily = Today; Begin(); }
+            Label(bx, 71, 3.1f, (todays > 0 ? T("Today's best: {0}.", todays) : T("Daily house: the same for everyone.")) + "  " + T("New one in {0}h {1}m", (int)wait.TotalHours, wait.Minutes), Cream, fit: 84);
+            if (Press(bx - 26.5f * U, 80, "RACCOON", 25, 12.5f, Purple, Icons.Face(_who), 3.4f, true)) _screen = Screens.Raccoons;
+            if (Press(bx, 80, "OUTFITS", 25, 12.5f, Purple, Icons.Outfit(_who, Catalog.Find("crown")), 3.4f, true)) { _screen = Screens.Wardrobe; _page = 0; }
+            if (Press(bx + 26.5f * U, 80, "SETTINGS", 25, 12.5f, Slate, null, 4)) _screen = Screens.Settings;
+            Chip(_best > 0 ? bx - 19 * U : bx, 93.5f, $"{_wardrobe.Shinies}", Icons.Model("air_coin", 20, 5)); if (_best > 0) Chip(bx + 19 * U, 93.5f, T("Best {0}", _best), Icons.Loot(LootKind.Golden));
         }
 
         void SettingsScreen(float cx)

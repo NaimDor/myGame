@@ -14,11 +14,12 @@ namespace RaccoonRush.Game
         static readonly string[] Lines = { "The planner. Always has a bag ready.", "Small, fast, looks innocent.", "Has never once been caught. So Slick says.", "Lost half an ear to a toaster. Won.", "Came for the cake. Stayed for the cake.", "Steals only what sparkles." };
         static readonly string[] GadgetNames = { "Throw loot", "Pillow", "Squeaky toy", "Banana", "Pots", "Tomato", "Stinky sock", "Glue", "Fake loot" };
         static readonly string[] Places = { "YOU WIN!", "You came 2nd", "You came 3rd", "You came 4th" };
+        static readonly string[] LevelNames = { "EASY", "MEDIUM", "HARD" };
         static readonly string[] TwistNames = { "", "POWER CUT", "SLIPPERY FLOORS", "GUARD DOG" };
         static readonly string[] TwistHints = { "", "You can only see what's near you", "Someone waxed the house", "Loot in the garden makes him chase you" };
 
         Screens _screen = Screens.Menu; Match _match; MatchView _view; Showcase _stage; int _who; readonly int[] _cast = new int[4]; System.Collections.Generic.IEnumerable<Item>[] _outfits; Bot[] _bots; readonly PlayerInput[] _inputs = new PlayerInput[4];
-        readonly Controls _controls = new Controls(); float _clock, _count, _bannerLeft, _bannerAge, _resultsAt, _jingleAt; string _banner = ""; Camera _cam; Light _light; int _best; int _daily = NoDaily; bool _newBest;
+        readonly Controls _controls = new Controls(); float _clock, _count, _bannerLeft, _bannerAge, _resultsAt, _jingleAt; string _banner = ""; Camera _cam; Light _light; int _best; int _daily = NoDaily; bool _newBest; Level _level = Level.Medium;
         const int NoDaily = int.MinValue;   // otherwise the number of the daily house being played
         FrameRate _fps; Wardrobe _wardrobe; Wardrobe.Reward _reward; int _page;
 
@@ -27,7 +28,7 @@ namespace RaccoonRush.Game
 
         void Awake()
         {
-            _fps = new FrameRate(); StartWords(); Screen.sleepTimeout = SleepTimeout.NeverSleep; _best = PlayerPrefs.GetInt("best", 0);
+            _fps = new FrameRate(); StartWords(); Screen.sleepTimeout = SleepTimeout.NeverSleep; Choose((Level)Mathf.Clamp(PlayerPrefs.GetInt("bots", (int)Level.Medium), 0, 2));
             _cam = Camera.main; if (_cam == null) _cam = new GameObject("Camera").AddComponent<Camera>();
             _cam.clearFlags = CameraClearFlags.SolidColor; _cam.backgroundColor = new Color(0.07f, 0.09f, 0.18f); _cam.fieldOfView = 42;
             _light = new GameObject("Moon").AddComponent<Light>(); _light.type = LightType.Directional; _light.intensity = 1.15f;
@@ -37,10 +38,15 @@ namespace RaccoonRush.Game
             Welcome(); _who = Mathf.Clamp(PlayerPrefs.GetInt("raccoon", 0), 0, RaccoonModel.All.Length - 1); _stage = new Showcase(); _stage.Dress(_who, _wardrobe.Outfit.ToArray()); StartInsight();
         }
 
+        /// <summary>How good the bots are. Each level has a best score of its own. The daily house is the same for everyone, so it is always medium, and so are matches with friends.</summary>
+        void Choose(Level level) { _level = level; _best = PlayerPrefs.GetInt(BestKey, 0); }
+        string BestKey => _level == Level.Medium ? "best" : "best-" + _level.ToString().ToLowerInvariant();
+        Level Against => _party != null || _daily != NoDaily ? Level.Medium : _level;
+
         void NewMatch()
         {
             _view?.Dispose(); _me = 0; Names[0] = T("You"); for (int i = 0; i < 4; i++) _person[i] = i == 0; ulong seed = _daily != NoDaily ? DailyHouse.Seed(_daily) : (ulong)System.DateTime.UtcNow.Ticks;
-            _match = new Match(seed); _bots = Enumerable.Range(0, 4).Select(i => new Bot(i, seed, 0.55f)).ToArray();
+            _match = new Match(seed); _bots = Enumerable.Range(0, 4).Select(i => Bot.For(Against, i, seed)).ToArray();
             // Four different raccoons in every match: yours and three others.
             var pick = new Rng(seed + 7); var rest = Enumerable.Range(0, RaccoonModel.All.Length).Where(i => i != _who).ToList(); _cast[Me] = _who;
             for (int i = 1; i < 4; i++) { int k = pick.Range(rest.Count); _cast[i] = rest[k]; rest.RemoveAt(k); Names[i] = T(RaccoonModel.Names[_cast[i]]); }
@@ -101,9 +107,9 @@ namespace RaccoonRush.Game
             int[] rank = _match.Ranking(); _stage.Podium(rank.Select(i => (i, _cast[i], _outfits[i])).ToList()); _awards = _tally.Awards(Names, Me); _stats = false; _news.Clear(); _soon.Clear(); System.Array.Clear(_saying, 0, 4); System.Array.Clear(_botSaid, 0, 4);
             BotSays(rank[0], 5, 0.8f, 2.2f); BotSays(rank[3], 1, 0.7f, 3.4f);
             _screen = Screens.Results; _resultsAt = Time.time; int mine = _match.Players[Me].Banked;
-            string key = _daily != NoDaily ? DailyKey(_daily) : "best"; int before = PlayerPrefs.GetInt(key, 0);
+            string key = _daily != NoDaily ? DailyKey(_daily) : BestKey; int before = PlayerPrefs.GetInt(key, 0);
             _newBest = mine > before; if (_newBest) { PlayerPrefs.SetInt(key, mine); PlayerPrefs.Save(); }
-            _best = PlayerPrefs.GetInt("best", 0);
+            _best = PlayerPrefs.GetInt(BestKey, 0);
             _jingleAt = Time.time + 0.9f; _reward = _wardrobe.Record(_match, Me, _daily != NoDaily ? _daily : (int?)null); SaveWardrobe(); CloseDiary(true);
         }
 
